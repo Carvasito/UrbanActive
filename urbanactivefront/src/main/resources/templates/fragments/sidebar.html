@@ -1,0 +1,47 @@
+<div th:fragment="sidebar">
+    <link rel="stylesheet" href="/css/cssSidebar.css">
+
+    <aside class="brand-rail">
+        <div class="brand-rail-inner">
+            <a th:href="@{/inicio}" class="brand-logo">UrbanActive</a>
+            <p class="brand-tagline">Move • Train • Connect</p>
+        </div>
+
+        <div class="brand-rail-placeholder">
+            <span>Próximamente</span>
+            <small>Calendario</small>
+        </div>
+    </aside>
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <nav class="topnav">
+                <a th:href="@{/inicio}"
+                   th:classappend="${currentPage == 'inicio'} ? ' active-nav' : ''">
+                    Inicio
+                </a>
+
+                <a th:if="${usuario.rol == 'monitor'}"
+                   th:href="@{/actividad/crearActividad}"
+                   class="create-activity-button"
+                   th:classappend="${currentPage == 'crear'} ? ' active-nav' : ''">
+                    Crear Actividad
+                </a>
+
+                <a th:href="@{/actividad/actividades}"
+                   th:classappend="${currentPage == 'actividades'} ? ' active-nav' : ''">
+                    Actividades
+                </a>
+
+                <a th:href="@{/actividad/misActividades(userId=${usuario.id})}"
+                   th:classappend="${currentPage == 'perfil'} ? ' active-nav' : ''">
+                    Mi perfil
+                </a>
+            </nav>
+
+            <form th:action="@{/logout}" method="post" class="logout-form">
+                <button type="submit" class="logout-button">Logout</button>
+            </form>
+        </div>
+    </header>
+</div>

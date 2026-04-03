@@ -1,0 +1,64 @@
+@import url('/css/theme.css');
+
+body {
+  padding: calc(var(--topbar-height) + 28px) 24px 48px calc(var(--brand-rail-width) + 28px);
+}
+
+.content {
+  width: min(860px, 100%);
+  margin: 0 auto;
+  padding: 34px;
+  border-radius: 32px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+
+h1 {
+  margin: 0 0 24px;
+  text-align: left;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+#crearActividadForm {
+  display: grid;
+  gap: 16px;
+}
+
+form label {
+  margin-bottom: -4px;
+}
+
+form textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+#guardarActividad {
+  width: 100%;
+  margin-top: 10px;
+}
+
+#volver {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 18px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.alert-danger {
+  margin-bottom: 18px;
+}
+
+@media (max-width: 960px) {
+  body {
+    padding: 20px;
+  }
+
+  .content {
+    padding: 24px;
+  }
+}

@@ -1,0 +1,70 @@
+@import url('/css/theme.css');
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  background:
+    linear-gradient(rgba(15, 23, 42, 0.58), rgba(15, 23, 42, 0.58)),
+    url('../Images/fondo-login.jpg') center center / cover no-repeat;
+}
+
+#login-container {
+  width: min(460px, 100%);
+  padding: 38px 34px;
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+#login-container h1 {
+  margin: 0 0 10px;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text);
+  text-align: center;
+}
+
+#login-container::before {
+  content: "Move • Train • Connect";
+  display: block;
+  margin-bottom: 12px;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+label {
+  margin-bottom: -4px;
+}
+
+button {
+  margin-top: 8px;
+  width: 100%;
+}
+
+.register-link {
+  margin-top: 18px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.register-link a {
+  font-weight: 800;
+}
+
+.error-message {
+  margin-top: 16px;
+}

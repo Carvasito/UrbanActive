@@ -1,0 +1,121 @@
+@import url('/css/theme.css');
+
+body {
+  margin: 0;
+}
+
+#contenido-principal {
+  padding: calc(var(--topbar-height) + 28px) 24px 48px calc(var(--brand-rail-width) + 28px);
+}
+
+.content {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+#actividad-detalle {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  gap: 28px;
+}
+
+#actividad-detalle h1 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.actividad-info,
+#monitor-mapa .user-info {
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.actividad-info p,
+#monitor-mapa p {
+  margin: 0 0 12px;
+  color: var(--text);
+}
+
+#botones-reservas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+#botones-reservas form {
+  flex: 1 1 240px;
+}
+
+#botones-reservas .btn {
+  width: 100%;
+}
+
+.btn-desapuntarse,
+.btn-cancelar {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  box-shadow: 0 12px 24px rgba(239, 68, 68, 0.22);
+}
+
+.btn-reabrir {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  box-shadow: 0 12px 24px rgba(245, 158, 11, 0.22);
+}
+
+#monitor-mapa {
+  display: grid;
+  gap: 24px;
+}
+
+#monitor-mapa ul,
+#actividad-detalle ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+#monitor-mapa li,
+#actividad-detalle li {
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+
+#map {
+  min-height: 360px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+#volver {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 22px;
+  padding: 14px 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font-weight: 800;
+}
+
+@media (max-width: 1100px) {
+  #contenido-principal {
+    padding: 20px;
+  }
+
+  #actividad-detalle {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Crear nueva actividad</title>
+    <link rel="stylesheet" href="/css/cssCrearActividad.css">
+    <link rel="icon" href="/Images/logo.png" type="image/png">
+</head>
+
+<body>
+
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <div class="content">
+        <h1>Crear nueva actividad</h1>
+        <div id="error-message" th:if="${error}" class="alert alert-danger">
+            <p th:text="${error}"></p>
+        </div>
+
+        <form th:action="@{/actividad/guardar}" th:object="${actividad}" method="post" enctype="multipart/form-data"
+            id="crearActividadForm">
+            <label>Tipo de actividad:</label>
+            <select th:field="*{deporte}" required>
+                <option value="" disabled selected>Selecciona un deporte</option>
+                <option value="Fútbol">Fútbol</option>
+                <option value="Baloncesto">Baloncesto</option>
+                <option value="Tenis">Tenis</option>
+                <option value="Natación">Natación</option>
+                <option value="Ciclismo">Ciclismo</option>
+                <option value="Running">Running</option>
+            </select>
+
+            <label>Nivel de la actividad</label>
+            <select th:field="*{nivel}" required>
+                <option value="" disabled selected>Selecciona un nivel</option>
+                <option value="Principiante">Principiante</option>
+                <option value="Intermedio">Intermedio</option>
+                <option value="Avanzado">Avanzado</option>
+            </select>
+
+            <p>
+                <label>Ubicación:
+                    <select th:field="*{ubicacion}" required>
+                        <option value="" disabled selected>Selecciona una ubicación</option>
+                        <option value="Madrid">Madrid</option>
+                        <option value="Barcelona">Barcelona</option>
+                        <option value="Valencia">Valencia</option>
+                        <option value="Sevilla">Sevilla</option>
+                        <option value="Zaragoza">Zaragoza</option>
+                        <option value="Málaga">Málaga</option>
+                    </select>
+                </label>
+            </p>
+
+            <label for="direccion">Dirección:</label>
+            <input type="text" th:field="*{direccion}" placeholder="Escribe la dirección de la actividad" required />
+
+            <label>Fecha y hora:</label>
+            <input type="datetime-local" th:field="*{fecha}" min="1000-01-01T00:00" max="9999-12-31T23:59" />
+
+            <label>Máximo de participantes:</label>
+            <input type="number" th:field="*{maxParticipantes}" min="1" required />
+
+            <label>Descripción:</label>
+            <textarea th:field="*{descripcion}" placeholder="Escribe una breve descripción de la actividad"></textarea>
+
+            <label>Imagen:</label>
+            <input type="file" name="imagen" accept="image/*" />
+
+            <input type="hidden" name="monitorID" th:value="${usuario.id}" />
+
+            <button type="submit" id="guardarActividad">Guardar actividad</button>
+        </form>
+
+        <a th:href="@{/inicio}" id="volver">⬅ Volver al inicio</a>
+    </div>
+
+</body>
+
+</html>

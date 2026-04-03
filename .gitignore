@@ -1,0 +1,21 @@
+# Maven
+**/target/
+
+# IDE
+.idea/
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Runtime data
+**/data/*.mv.db
+**/data/*.trace.db
+
+# Uploads
+**/src/main/resources/static/uploads/*
+!**/src/main/resources/static/uploads/.gitkeep

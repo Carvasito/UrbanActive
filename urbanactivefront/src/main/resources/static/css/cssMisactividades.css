@@ -1,0 +1,132 @@
+@import url('/css/theme.css');
+
+body {
+  padding: calc(var(--topbar-height) + 28px) 24px 60px calc(var(--brand-rail-width) + 28px);
+}
+
+#content {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  gap: 28px;
+}
+
+#contenido-cliente {
+  display: grid;
+  gap: 28px;
+}
+
+.user-info,
+.user-activities {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  box-shadow: var(--shadow-sm);
+  padding: 28px;
+}
+
+.user-info h2,
+.user-activities h2 {
+  margin: 0 0 18px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.user-info ul,
+.actividad ul,
+.actividades-monitor ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.user-info li,
+.actividad li,
+.actividades-monitor li {
+  border-radius: 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+}
+
+.seccion-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.actividad,
+.actividades-monitor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 24px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.imagen-actividad {
+  width: 100%;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 18px;
+  background: #e2e8f0;
+}
+
+.btn,
+.btn-cancelada,
+.btn-completada {
+  width: 100%;
+  text-align: center;
+  margin-top: auto;
+}
+
+.btn-cancelada {
+  display: inline-flex;
+  justify-content: center;
+  padding: 0.95rem 1.2rem;
+  border-radius: 999px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 800;
+}
+
+.btn-completada {
+  display: inline-flex;
+  justify-content: center;
+  padding: 0.95rem 1.2rem;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-weight: 800;
+}
+
+#boton-volver {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  padding: 14px 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  font-weight: 800;
+}
+
+@media (max-width: 960px) {
+  body {
+    padding: 20px;
+  }
+
+  #boton-volver {
+    position: static;
+    display: inline-flex;
+    margin: 0 auto;
+  }
+}

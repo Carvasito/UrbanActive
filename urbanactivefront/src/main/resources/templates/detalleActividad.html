@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Detalle de Actividad</title>
+    <link rel="stylesheet" href="/css/cssDetalleActividad.css">
+    <link rel="icon" href="/Images/logo.png" type="image/png">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+
+<body>
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <div id="contenido-principal">
+        <div class="content">
+            <section id="actividad-detalle">
+                <h1>Detalles de la actividad</h1>
+
+                <div th:if="${usuario.rol == 'cliente'}">
+                    <div id="success-message" th:if="${success}" class="alert alert-success">
+                        <p th:text="${success}"></p>
+                    </div>
+                    <div id="error-message" th:if="${error}" class="alert alert-danger">
+                        <p th:text="${error}"></p>
+                    </div>
+                    <div th:if="${actividadPasada}" class="alert alert-danger">
+                        <p>La actividad ya ha pasado, por lo que no es posible apuntarse o desapuntarse.</p>
+                    </div>
+                </div>
+
+                <div th:if="${usuario.rol == 'monitor'}">
+                    <div th:if="${actividad.monitor.id == usuario.id and actividadPasada}" class="alert alert-danger">
+                        <p>La actividad ya ha pasado, por lo que no puedes editarla ni eliminarla.</p>
+                    </div>
+                    <div th:if="${actividad.monitor.id != usuario.id}" class="alert alert-danger">
+                        <p>No puedes editar la actividad, no eres el monitor que la ha creado.</p>
+                    </div>
+                    <div id="success-message" th:if="${success}" class="alert alert-success">
+                        <p th:text="${success}"></p>
+                    </div>
+                    <div id="error-message" th:if="${error}" class="alert alert-danger">
+                        <p th:text="${error}"></p>
+                    </div>
+                </div>
+
+                <div class="actividad-info">
+                    <p><strong>Tipo de actividad:</strong> <span th:text="${actividad.deporte}"></span></p>
+                    <p><strong>Ubicación:</strong> <span th:text="${actividad.ubicacion}"></span></p>
+                    <p><strong>Dirección:</strong> <span th:text="${actividad.direccion}"></span></p>
+                    <p><strong>Fecha y hora:</strong> <span
+                            th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}"></span></p>
+                    <p><strong>Nº máximo de participantes:</strong> <span th:text="${actividad.maxParticipantes}"></span></p>
+                    <p><strong>Nivel:</strong> <span th:text="${actividad.nivel}"></span></p>
+                    <p><strong>Estado:</strong> <span th:text="${actividad.estado}"></span></p>
+                    <p><strong>Descripción:</strong> <span th:text="${actividad.descripcion}"></span></p>
+                </div>
+
+                <div id="botones-reservas">
+                    <form th:if="${usuario.rol == 'cliente' and !reservado and !actividadPasada}"
+                        th:action="@{'/actividad/' + ${actividad.id} + '/reservar'}" method="post">
+                        <input type="hidden" name="usuarioId" th:value="${usuario.id}" />
+                        <button type="submit" class="btn btn-apuntarse">Apuntarme a la actividad</button>
+                    </form>
+
+                    <form th:if="${usuario.rol == 'cliente' and reservado and !actividadPasada}"
+                        th:action="@{'/actividad/' + ${actividad.id} + '/cancelar'}" method="post">
+                        <input type="hidden" name="usuarioId" th:value="${usuario.id}" />
+                        <button type="submit" class="btn btn-desapuntarse">Desapuntarme de la actividad</button>
+                    </form>
+
+                    <form
+                        th:if="${usuario.rol == 'monitor' and actividad.monitor.id == usuario.id and !actividadPasada}"
+                        th:action="@{'/actividad/' + ${actividad.id} + '/editar'}" method="get">
+                        <button type="submit" class="btn btn-apuntarse">✏️ Editar actividad</button>
+                    </form>
+
+                    <form
+                        th:if="${usuario.rol == 'monitor' and actividad.monitor.id == usuario.id and !actividadPasada and !actividadCancelada}"
+                        th:action="@{'/actividad/' + ${actividad.id} + '/cancelarActividad'}" method="post">
+                        <button type="submit" class="btn btn-cancelar"
+                            onclick="return confirm('¿Estás seguro de que deseas cancelar esta actividad?');">❌ Cancelar actividad</button>
+                    </form>
+
+                    <form
+                        th:if="${usuario.rol == 'monitor' and actividad.monitor.id == usuario.id and !actividadPasada and actividadCancelada}"
+                        th:action="@{'/actividad/' + ${actividad.id} + '/reabrir'}" method="post">
+                        <button type="submit" class="btn btn-reabrir"
+                            onclick="return confirm('¿Estás seguro de que deseas reabrir esta actividad?');">🔄 Reabrir actividad</button>
+                    </form>
+
+                    <form
+                        th:if="${usuario.rol == 'monitor' and actividad.monitor.id == usuario.id and !actividadPasada}"
+                        th:action="@{'/actividad/' + ${actividad.id} + '/eliminar'}" method="post">
+                        <button type="submit" class="btn btn-desapuntarse"
+                            onclick="return confirm('¿Estás seguro de que deseas eliminar esta actividad?');">🗑️ Eliminar actividad</button>
+                    </form>
+                </div>
+
+                <h3>Participantes inscritos:</h3>
+                <ul>
+                    <li th:each="reserva : ${actividad.reservas}"
+                        th:text="${reserva.cliente.nombre} + ' ' + ${reserva.cliente.apellidos}"></li>
+                </ul>
+            </section>
+
+            <a th:href="@{/actividad/actividades}" id="volver">⬅ Volver al listado</a>
+        </div>
+
+        <div id="monitor-mapa">
+            <div class="user-info">
+                <h2>Datos del monitor:</h2>
+                <ul>
+                    <li>
+                        <p><strong>Nombre:</strong> <span
+                                th:text="${actividad.monitor.nombre + ' ' + actividad.monitor.apellidos}"></span></p>
+                    </li>
+                    <li>
+                        <p><strong>Email:</strong> <span th:text="${actividad.monitor.email}"></span></p>
+                    </li>
+                    <li>
+                        <p><strong>Teléfono:</strong> <span th:text="${actividad.monitor.telefono}"></span></p>
+                    </li>
+                    <li>
+                        <p><strong>Género:</strong> <span th:text="${actividad.monitor.genero}"></span></p>
+                    </li>
+                </ul>
+            </div>
+
+            <h2>Mapa de actividades:</h2>
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script th:inline="javascript">
+        var map = L.map('map').setView([40.4168, -3.7038], 6);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 18
+        }).addTo(map);
+
+        /*<![CDATA[*/
+        let actividad = /*[[${actividad}]]*/ {};
+        /*]]>*/
+
+        if (actividad.latitud && actividad.longitud) {
+            let lat = parseFloat(actividad.latitud);
+            let lon = parseFloat(actividad.longitud);
+
+            let popupHtml = `
+                <strong>${actividad.deporte}</strong><br>
+                <em>${actividad.ubicacion}</em><br>
+                ${actividad.direccion}<br>
+                <strong>Fecha:</strong> ${actividad.fecha ? actividad.fecha.replace('T', ' ').substring(0, 16) : ''}<br>
+                <strong>Estado:</strong> ${actividad.estado}<br>
+                <a href="/actividad/${actividad.id}">Ver más</a>
+            `;
+
+            L.marker([lat, lon]).addTo(map).bindPopup(popupHtml).openPopup();
+            map.setView([lat, lon], 13);
+        }
+    </script>
+
+    <script>
+        setTimeout(() => {
+            const successMessage = document.getElementById('success-message');
+            const errorMessage = document.getElementById('error-message');
+
+            if (successMessage) {
+                successMessage.style.display = 'none';
+            }
+            if (errorMessage) {
+                errorMessage.style.display = 'none';
+            }
+        }, 3000);
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,42 @@
+@import url('/css/theme.css');
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 32px 20px;
+}
+
+.registro-container {
+  width: min(760px, 100%);
+  padding: 34px;
+  border-radius: 32px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+
+.registro-container h1 {
+  margin: 0 0 24px;
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.registro-container form {
+  display: grid;
+  gap: 16px;
+}
+
+.registro-container label {
+  margin-bottom: -4px;
+}
+
+.registro-container button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.alert-danger {
+  margin-bottom: 18px;
+}
