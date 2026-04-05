@@ -3,104 +3,241 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Mis Actividades</title>
+    <title>Mis actividades</title>
     <link rel="stylesheet" href="/css/cssMisactividades.css">
     <link rel="icon" href="/Images/logo.png" type="image/png">
 </head>
 
 <body>
+
     <div th:replace="~{fragments/sidebar :: sidebar}"></div>
 
-    <div id="content">
-        <div id="contenido-cliente">
-            <div class="user-info">
-                <h2>Mis datos personales</h2>
-                <ul>
-                    <li>
-                        <p><strong>Nombre:</strong> <span th:text="${usuario.nombre}"></span></p>
+    <main id="mis-actividades-page">
+        <section class="page-header-card">
+            <div>
+                <p class="eyebrow">UrbanActive</p>
+                <h1 th:if="${usuario.rol == 'monitor'}">Mis actividades creadas</h1>
+                <h1 th:if="${usuario.rol == 'cliente'}">Mis actividades reservadas</h1>
 
-                    </li>
-                    <li>
-                        <p><strong>Email:</strong> <span th:text="${usuario.email}"></span></p>
+                <p class="subtitle" th:if="${usuario.rol == 'monitor'}">
+                    Aquí puedes revisar todas las actividades que has creado, ver sus detalles y gestionarlas fácilmente.
+                </p>
+                <p class="subtitle" th:if="${usuario.rol == 'cliente'}">
+                    Aquí puedes revisar las actividades a las que te has apuntado y acceder a sus detalles.
+                </p>
+            </div>
 
-                    </li>
-                    <li>
-                        <p><strong>Teléfono:</strong> <span th:text="${usuario.telefono}"></span></p>
-                    </li>
-                    <li>
-                        <p><strong>Género:</strong> <span th:text="${usuario.genero}"></span></p>
-                    </li>
-                    <li>
-                        <p><strong>Dirección:</strong> <span th:text="${usuario.direccion}"></span></p>
-                    </li>
-                </ul>
-                <form th:action="@{/usuario/eliminar}" method="post"
-                    onsubmit="return confirm('¿Estás seguro de que deseas eliminar tu cuenta? Esta acción no se puede deshacer.')">
-                    <button type="submit" class="btn">Eliminar cuenta</button>
-                </form>
+            <div class="header-stats">
+                <div class="stat-box">
+                    <span class="stat-number" th:text="${#lists.size(actividades)}">0</span>
+                    <span class="stat-label">Total</span>
+                </div>
             </div>
-            <div class="user-activities" th:if="${usuario.rol == 'cliente'}">
-                <h2 style="text-align: center;">Mis actividades reservadas</h2>
-                <section class="seccion-columnas">
-                    <div th:each="actividad : ${actividades}" class="actividad">
-                        <img th:src="@{${actividad.imagenUrl}}" alt="Imagen de la actividad" class="imagen-actividad"
-                            onerror="this.src='/images/default.jpg'">
-                        <p style="margin-bottom: 0px;"><strong>Deporte:</strong> <span
-                                th:text="${actividad.deporte}"></span></p>
-                        <ul style="margin-bottom: 0px; margin-top: 0px;">
-                            <li>
-                                <p><strong>Fecha:</strong> <span
-                                        th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}"></span>
-                                </p>
-                            </li>
-                            <li>
-                                <p><strong>Ubicación:</strong> <span th:text="${actividad.ubicacion}"></span>
-                                </p>
-                            </li>
-                        </ul>
-                        <a class="btn-cancelada" th:href="@{'/actividad/' + ${actividad.id}}"
-                            th:if="${actividad.estado == 'Cancelada'}">Cancelada</a>
-                        <a class="btn" th:href="@{'/actividad/' + ${actividad.id}}"
-                            th:if="${actividad.estado == 'Disponible'}">Más detalles</a>
-                        <a class="btn-completada" th:href="@{'/actividad/' + ${actividad.id}}"
-                            th:if="${actividad.estado == 'Completa'}">Completa</a>
-                    </div>
-                </section>
-            </div>
-            <div th:if="${usuario.rol == 'monitor'}" class="user-activities">
-                <h2 style="text-align: center;">Mis actividades creadas</h2>
-                <section class="seccion-columnas">
-                    <div th:each="actividad : ${actividades}" class="actividades-monitor">
-                        <img th:src="@{${actividad.imagenUrl}}" alt="Imagen de la actividad" class="imagen-actividad"
-                            onerror="this.src='/images/default.jpg'">
-                        <p style="margin-bottom: 0px;"><strong>Deporte:</strong> <span
-                                th:text="${actividad.deporte}"></span>
-                        </p>
-                        <ul style="margin-bottom: 0px; margin-top: 0px;">
-                            <li>
-                                <p><strong>Fecha:</strong> <span
-                                        th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}"></span>
-                                </p>
-                            </li>
-                            <li>
-                                <p><strong>Ubicación:</strong> <span th:text="${actividad.ubicacion}"></span>
-                                </p>
-                            </li>
-                        </ul>
-                        <a class="btn-cancelada" th:href="@{'/actividad/' + ${actividad.id}}"
-                            th:if="${actividad.estado == 'Cancelada'}">Cancelada</a>
-                        <a class="btn" th:href="@{'/actividad/' + ${actividad.id}}"
-                            th:if="${actividad.estado == 'Disponible'}">Más detalles</a>
-                        <a class="btn-completada" th:href="@{'/actividad/' + ${actividad.id}}"
-                            th:if="${actividad.estado == 'Completa'}">Completa</a>
-                    </div>
-                </section>
-            </div>
-        </div>
-    </div>
+        </section>
 
-    <a th:href="@{/inicio}" id="boton-volver">⬅ Volver al inicio</a>
-    </div>
+        <section th:if="${#lists.isEmpty(actividades)}" class="empty-state">
+            <h2>No hay actividades todavía</h2>
+            <p th:if="${usuario.rol == 'monitor'}">
+                Aún no has creado ninguna actividad. Empieza creando una desde el menú superior.
+            </p>
+            <p th:if="${usuario.rol == 'cliente'}">
+                Aún no estás apuntado a ninguna actividad. Puedes explorar el listado general y unirte a una.
+            </p>
+
+            <a class="primary-link" th:href="@{/actividad/actividades}">Ir al listado de actividades</a>
+        </section>
+
+        <section th:if="${!#lists.isEmpty(actividades)}" class="grouped-sections">
+
+            <div class="section-block">
+                <div class="section-heading">
+                    <h2>Próximas</h2>
+                    <span class="section-count" th:text="${#lists.size(actividadesProximas)}">0</span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(actividadesProximas)}" class="mini-empty">
+                    No hay actividades próximas.
+                </div>
+
+                <div th:if="${!#lists.isEmpty(actividadesProximas)}" class="activities-grid">
+                    <article class="activity-card" th:each="actividad : ${actividadesProximas}">
+                        <div class="image-wrapper">
+                            <img th:src="${actividad.imagenUrl}" alt="Imagen actividad"
+                                 onerror="this.src='/Images/logo.png'">
+                            <span class="status-badge status-disponible" th:text="${actividad.estado}">Disponible</span>
+                        </div>
+
+                        <div class="card-content">
+                            <div class="card-top">
+                                <h3 th:text="${actividad.deporte}">Running</h3>
+                                <p class="card-date" th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}">09/04/2026 19:30</p>
+                            </div>
+
+                            <div class="card-info-grid">
+                                <div class="info-pill">
+                                    <span class="pill-label">Ubicación</span>
+                                    <span th:text="${actividad.ubicacion}">Madrid</span>
+                                </div>
+
+                                <div class="info-pill">
+                                    <span class="pill-label">Nivel</span>
+                                    <span th:text="${actividad.nivel}">Principiante</span>
+                                </div>
+
+                                <div class="info-pill">
+                                    <span class="pill-label">Participantes máx.</span>
+                                    <span th:text="${actividad.maxParticipantes}">20</span>
+                                </div>
+
+                                <div class="info-pill">
+                                    <span class="pill-label">Dirección</span>
+                                    <span th:text="${actividad.direccion}">Parque del Retiro</span>
+                                </div>
+                            </div>
+
+                            <p class="card-description" th:text="${actividad.descripcion}">
+                                Descripción
+                            </p>
+
+                            <div class="card-actions">
+                                <a class="btn-primary" th:href="@{'/actividad/' + ${actividad.id}}">
+                                    Ver detalles
+                                </a>
+
+                                <a class="btn-secondary"
+                                   th:if="${usuario.rol == 'monitor' and actividad.estado != 'Cancelada'}"
+                                   th:href="@{'/actividad/' + ${actividad.id} + '/editar'}">
+                                    Editar
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+            <div class="section-block">
+                <div class="section-heading">
+                    <h2>Pasadas</h2>
+                    <span class="section-count" th:text="${#lists.size(actividadesPasadas)}">0</span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(actividadesPasadas)}" class="mini-empty">
+                    No hay actividades pasadas.
+                </div>
+
+                <div th:if="${!#lists.isEmpty(actividadesPasadas)}" class="activities-grid">
+                    <article class="activity-card" th:each="actividad : ${actividadesPasadas}">
+                        <div class="image-wrapper">
+                            <img th:src="${actividad.imagenUrl}" alt="Imagen actividad"
+                                 onerror="this.src='/Images/logo.png'">
+                            <span class="status-badge status-completa" th:text="${actividad.estado}">Completa</span>
+                        </div>
+
+                        <div class="card-content">
+                            <div class="card-top">
+                                <h3 th:text="${actividad.deporte}">Running</h3>
+                                <p class="card-date" th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}">09/04/2026 19:30</p>
+                            </div>
+
+                            <div class="card-info-grid">
+                                <div class="info-pill">
+                                    <span class="pill-label">Ubicación</span>
+                                    <span th:text="${actividad.ubicacion}">Madrid</span>
+                                </div>
+
+                                <div class="info-pill">
+                                    <span class="pill-label">Nivel</span>
+                                    <span th:text="${actividad.nivel}">Principiante</span>
+                                </div>
+
+                                <div class="info-pill">
+                                    <span class="pill-label">Participantes máx.</span>
+                                    <span th:text="${actividad.maxParticipantes}">20</span>
+                                </div>
+
+                                <div class="info-pill">
+                                    <span class="pill-label">Dirección</span>
+                                    <span th:text="${actividad.direccion}">Parque del Retiro</span>
+                                </div>
+                            </div>
+
+                            <p class="card-description" th:text="${actividad.descripcion}">
+                                Descripción
+                            </p>
+
+                            <div class="card-actions">
+                                <a class="btn-primary" th:href="@{'/actividad/' + ${actividad.id}}">
+                                    Ver detalles
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+            <div class="section-block">
+                <div class="section-heading">
+                    <h2>Canceladas</h2>
+                    <span class="section-count" th:text="${#lists.size(actividadesCanceladas)}">0</span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(actividadesCanceladas)}" class="mini-empty">
+                    No hay actividades canceladas.
+                </div>
+
+                <div th:if="${!#lists.isEmpty(actividadesCanceladas)}" class="activities-grid">
+                    <article class="activity-card" th:each="actividad : ${actividadesCanceladas}">
+                        <div class="image-wrapper">
+                            <img th:src="${actividad.imagenUrl}" alt="Imagen actividad"
+                                 onerror="this.src='/Images/logo.png'">
+                            <span class="status-badge status-cancelada" th:text="${actividad.estado}">Cancelada</span>
+                        </div>
+
+                        <div class="card-content">
+                            <div class="card-top">
+                                <h3 th:text="${actividad.deporte}">Running</h3>
+                                <p class="card-date" th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}">09/04/2026 19:30</p>
+                            </div>
+
+                            <div class="card-info-grid">
+                                <div class="info-pill">
+                                    <span class="pill-label">Ubicación</span>
+                                    <span th:text="${actividad.ubicacion}">Madrid</span>
+                                </div>
+
+                                <div class="info-pill">
+                                    <span class="pill-label">Nivel</span>
+                                    <span th:text="${actividad.nivel}">Principiante</span>
+                                </div>
+
+                                <div class="info-pill">
+                                    <span class="pill-label">Participantes máx.</span>
+                                    <span th:text="${actividad.maxParticipantes}">20</span>
+                                </div>
+
+                                <div class="info-pill">
+                                    <span class="pill-label">Dirección</span>
+                                    <span th:text="${actividad.direccion}">Parque del Retiro</span>
+                                </div>
+                            </div>
+
+                            <p class="card-description" th:text="${actividad.descripcion}">
+                                Descripción
+                            </p>
+
+                            <div class="card-actions">
+                                <a class="btn-primary" th:href="@{'/actividad/' + ${actividad.id}}">
+                                    Ver detalles
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
 </body>
 
 </html>

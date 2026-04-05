@@ -43,7 +43,7 @@ public class ActividadController {
     public static final String VISTA_EDITAR_ACTIVIDAD = "editarActividad";
     public static final String VISTA_ACTIVIDADES = "actividades";
 
-    private RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = new RestTemplate();
 
     public ActividadController(@Value("${clientemanager.server}") String clienteManagerURL) {
         this.usuarioServiceURL = clienteManagerURL;
@@ -70,6 +70,7 @@ public class ActividadController {
 
         if (result.hasErrors()) {
             logger.info("Errores en el formulario: " + result.getAllErrors());
+            model.addAttribute("actividad", actividad);
             model.addAttribute("error", "Hay errores en el formulario. Por favor, corrígelos.");
             model.addAttribute("currentPage", "crear");
             return VISTA_CREAR_ACTIVIDAD;
@@ -85,6 +86,7 @@ public class ActividadController {
         } catch (HttpClientErrorException e) {
             String errorMessage = e.getResponseBodyAsString();
             logger.info("Error al guardar la actividad: " + errorMessage);
+            model.addAttribute("actividad", actividad);
             model.addAttribute("error", errorMessage);
             model.addAttribute("currentPage", "crear");
             return VISTA_CREAR_ACTIVIDAD;
@@ -102,8 +104,14 @@ public class ActividadController {
 
         Usuario usuario = (Usuario) model.getAttribute("usuario");
 
-        if (usuario != null && "monitor".equals(usuario.getRol())) {
-            logger.info("Accediendo a la vista de mis actividades del monitor con ID: " + userId);
+        if (usuario == null) {
+            model.addAttribute("currentPage", "inicio");
+            return VISTA_INICIO;
+        }
+
+        List<Actividad> actividades;
+
+        if ("monitor".equals(usuario.getRol())) {
             String url = usuarioServiceURL + "/myapi/monitor/" + userId + "/actividades";
 
             ResponseEntity<List<Actividad>> response = restTemplate.exchange(
@@ -113,12 +121,8 @@ public class ActividadController {
                     new ParameterizedTypeReference<List<Actividad>>() {
                     });
 
-            List<Actividad> actividades = response.getBody();
-            model.addAttribute("actividades", actividades);
-            model.addAttribute("currentPage", "perfil");
-            return VISTA_MIS_ACTIVIDADES;
-        } else if (usuario != null) {
-            logger.info("Accediendo a la vista de mis actividades del usuario con ID: " + userId);
+            actividades = response.getBody();
+        } else {
             String url = usuarioServiceURL + "/myapi/actividad/misActividades/" + userId;
 
             ResponseEntity<List<Actividad>> response = restTemplate.exchange(
@@ -128,14 +132,36 @@ public class ActividadController {
                     new ParameterizedTypeReference<List<Actividad>>() {
                     });
 
-            List<Actividad> actividades = response.getBody();
-            model.addAttribute("actividades", actividades);
-            model.addAttribute("currentPage", "perfil");
-            return VISTA_MIS_ACTIVIDADES;
+            actividades = response.getBody();
         }
 
-        model.addAttribute("currentPage", "inicio");
-        return VISTA_INICIO;
+        if (actividades == null) {
+            actividades = List.of();
+        }
+
+        LocalDateTime ahora = LocalDateTime.now();
+
+        List<Actividad> actividadesCanceladas = actividades.stream()
+                .filter(a -> "Cancelada".equalsIgnoreCase(a.getEstado()))
+                .toList();
+
+        List<Actividad> actividadesPasadas = actividades.stream()
+                .filter(a -> !"Cancelada".equalsIgnoreCase(a.getEstado()))
+                .filter(a -> a.getFecha() != null && a.getFecha().isBefore(ahora))
+                .toList();
+
+        List<Actividad> actividadesProximas = actividades.stream()
+                .filter(a -> !"Cancelada".equalsIgnoreCase(a.getEstado()))
+                .filter(a -> a.getFecha() != null && !a.getFecha().isBefore(ahora))
+                .toList();
+
+        model.addAttribute("actividades", actividades);
+        model.addAttribute("actividadesProximas", actividadesProximas);
+        model.addAttribute("actividadesPasadas", actividadesPasadas);
+        model.addAttribute("actividadesCanceladas", actividadesCanceladas);
+        model.addAttribute("currentPage", "misactividades");
+
+        return VISTA_MIS_ACTIVIDADES;
     }
 
     @GetMapping("/{id}")
@@ -196,7 +222,7 @@ public class ActividadController {
         String url = usuarioServiceURL + "/myapi/actividad/" + id;
         Actividad actividad = restTemplate.getForObject(url, Actividad.class);
         model.addAttribute("actividad", actividad);
-        model.addAttribute("currentPage", "actividades");
+        model.addAttribute("currentPage", "misactividades");
         return VISTA_EDITAR_ACTIVIDAD;
     }
 
@@ -212,28 +238,47 @@ public class ActividadController {
 
         if (result.hasErrors()) {
             logger.info("Errores en el formulario: " + result.getAllErrors());
+            actividad.setId(id);
+            model.addAttribute("actividad", actividad);
             model.addAttribute("error", "Hay errores en el formulario. Por favor, corrígelos.");
-            model.addAttribute("currentPage", "actividades");
-            return VISTA_CREAR_ACTIVIDAD;
+            model.addAttribute("currentPage", "misactividades");
+            return VISTA_EDITAR_ACTIVIDAD;
         }
-
-        if (imagen != null && !imagen.isEmpty()) {
-            actividad.setImagenUrl(guardarImagen(imagen));
-        }
-
-        actividad.setPrecio(0);
 
         try {
+            String detalleUrl = usuarioServiceURL + "/myapi/actividad/" + id;
+            Actividad actividadActual = restTemplate.getForObject(detalleUrl, Actividad.class);
+
+            if (actividadActual != null && (imagen == null || imagen.isEmpty())) {
+                actividad.setImagenUrl(actividadActual.getImagenUrl());
+            } else {
+                actividad.setImagenUrl(guardarImagen(imagen));
+            }
+
+            actividad.setId(id);
+            actividad.setPrecio(0);
+
             String url = usuarioServiceURL + "/myapi/actividad/" + id + "/editar";
             restTemplate.put(url, actividad);
+
+        } catch (HttpClientErrorException e) {
+            logger.info("Error al editar la actividad: " + e.getResponseBodyAsString());
+            actividad.setId(id);
+            model.addAttribute("actividad", actividad);
+            model.addAttribute("error", e.getResponseBodyAsString());
+            model.addAttribute("currentPage", "misactividades");
+            return VISTA_EDITAR_ACTIVIDAD;
         } catch (Exception e) {
             logger.info("Error al editar la actividad: " + e.getMessage());
+            actividad.setId(id);
+            model.addAttribute("actividad", actividad);
             model.addAttribute("error", "No se pudo editar la actividad. Inténtalo de nuevo.");
-            model.addAttribute("currentPage", "actividades");
-            return VISTA_CREAR_ACTIVIDAD;
+            model.addAttribute("currentPage", "misactividades");
+            return VISTA_EDITAR_ACTIVIDAD;
         }
 
         verificaciones(model, id);
+        model.addAttribute("success", "Actividad actualizada correctamente.");
         return VISTA_DETALLE_ACTIVIDAD;
     }
 
@@ -285,6 +330,11 @@ public class ActividadController {
         } catch (Exception e) {
             logger.info("Error al eliminar la actividad: " + e.getMessage());
             model.addAttribute("error", "No se pudo eliminar la actividad. Inténtalo de nuevo.");
+        }
+
+        Usuario usuario = (Usuario) model.getAttribute("usuario");
+        if (usuario != null) {
+            return misActividades(usuario.getId(), model);
         }
 
         List<Actividad> actividades = getActividades();
@@ -347,14 +397,11 @@ public class ActividadController {
     }
 
     private String guardarImagen(MultipartFile imagen) {
-        logger.info("Guardando imagen: " + imagen.getOriginalFilename());
-
-        if (imagen.isEmpty()) {
+        if (imagen == null || imagen.isEmpty()) {
             return "/Images/default.jpg";
         }
 
-        logger.info("Guardando imagen en la carpeta uploads/");
-        String uploadsDir = "src/main/resources/static/uploads/";
+        String uploadsDir = "uploads/";
         File uploadsFolder = new File(uploadsDir);
 
         if (!uploadsFolder.exists()) {
@@ -368,7 +415,7 @@ public class ActividadController {
             Files.copy(imagen.getInputStream(), Paths.get(path), StandardCopyOption.REPLACE_EXISTING);
             return "/uploads/" + filename;
         } catch (IOException e) {
-            e.printStackTrace();
+            logger.info("Error guardando imagen: " + e.getMessage());
             return "/Images/default.jpg";
         }
     }
@@ -377,25 +424,38 @@ public class ActividadController {
         String detalleUrl = usuarioServiceURL + "/myapi/actividad/" + id;
         Actividad actividad = restTemplate.getForObject(detalleUrl, Actividad.class);
         model.addAttribute("actividad", actividad);
-        model.addAttribute("currentPage", "actividades");
 
         logger.info("Detalles de la actividad recuperados: " + actividad);
 
         Usuario usuario = (Usuario) model.getAttribute("usuario");
-        String url2 = usuarioServiceURL + "/myapi/actividad/" + id + "/reservado/" + usuario.getId();
-        logger.info("El usuario tiene el rol: " + usuario.getRol());
+        boolean reservado = false;
+        boolean enMisActividades = false;
 
-        try {
-            if (usuario.getRol().equals("cliente")) {
-                logger.info("Verificando el estado de la reserva para la actividad con ID: " + id);
-                Boolean reservado = restTemplate.getForObject(url2, Boolean.class);
-                logger.info("Estado de reserva: " + reservado);
-                model.addAttribute("reservado", reservado);
+        if (usuario != null) {
+            logger.info("El usuario tiene el rol: " + usuario.getRol());
+
+            if ("monitor".equals(usuario.getRol())
+                    && actividad.getMonitor() != null
+                    && actividad.getMonitor().getId().equals(usuario.getId())) {
+                enMisActividades = true;
             }
-        } catch (HttpClientErrorException e) {
-            logger.info("Error al verificar la reserva: " + e.getMessage());
-            model.addAttribute("error", "No se pudo verificar el estado de la reserva.");
+
+            if ("cliente".equals(usuario.getRol())) {
+                String url2 = usuarioServiceURL + "/myapi/actividad/" + id + "/reservado/" + usuario.getId();
+                try {
+                    reservado = Boolean.TRUE.equals(restTemplate.getForObject(url2, Boolean.class));
+                    model.addAttribute("reservado", reservado);
+                    if (reservado) {
+                        enMisActividades = true;
+                    }
+                } catch (HttpClientErrorException e) {
+                    logger.info("Error al verificar la reserva: " + e.getMessage());
+                    model.addAttribute("error", "No se pudo verificar el estado de la reserva.");
+                }
+            }
         }
+
+        model.addAttribute("currentPage", enMisActividades ? "misactividades" : "actividades");
 
         LocalDateTime fechaActual = LocalDateTime.now();
         Boolean actividadPasada = actividad.getFecha().isBefore(fechaActual);

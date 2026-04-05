@@ -34,6 +34,11 @@
                 </a>
 
                 <a th:href="@{/actividad/misActividades(userId=${usuario.id})}"
+                   th:classappend="${currentPage == 'misactividades'} ? ' active-nav' : ''">
+                    Mis actividades
+                </a>
+
+                <a th:href="@{/perfil}"
                    th:classappend="${currentPage == 'perfil'} ? ' active-nav' : ''">
                     Mi perfil
                 </a>

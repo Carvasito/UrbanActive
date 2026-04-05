@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Mi perfil</title>
+    <link rel="stylesheet" href="/css/cssPerfil.css">
+    <link rel="icon" href="/Images/logo.png" type="image/png">
+</head>
+
+<body>
+
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main id="perfil-page">
+        <section class="perfil-hero">
+            <div>
+                <p class="eyebrow">UrbanActive</p>
+                <h1>Mi perfil</h1>
+                <p class="subtitle">
+                    Aquí puedes consultar y editar tus datos personales.
+                </p>
+            </div>
+        </section>
+
+        <div th:if="${success}" class="alert alert-success">
+            <p th:text="${success}"></p>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger">
+            <p th:text="${error}"></p>
+        </div>
+
+        <section class="perfil-layout">
+            <article class="perfil-card resumen-card">
+                <div class="avatar-circle">
+                    <span th:text="${#strings.substring(usuario.nombre,0,1)}">A</span>
+                </div>
+
+                <h2 th:text="${usuario.nombre + ' ' + usuario.apellidos}">Alvaro Carvajal</h2>
+                <p class="role-badge" th:text="${usuario.rol}">monitor</p>
+
+                <div class="summary-list">
+                    <div class="summary-item">
+                        <span class="summary-label">Usuario</span>
+                        <span th:text="${usuario.username}">alvaro</span>
+                    </div>
+
+                    <div class="summary-item">
+                        <span class="summary-label">Email</span>
+                        <span th:text="${usuario.email}">correo@email.com</span>
+                    </div>
+
+                    <div class="summary-item">
+                        <span class="summary-label">Teléfono</span>
+                        <span th:text="${usuario.telefono}">600000000</span>
+                    </div>
+
+                    <div class="summary-item">
+                        <span class="summary-label">Género</span>
+                        <span th:text="${usuario.genero}">Masculino</span>
+                    </div>
+                </div>
+            </article>
+
+            <article class="perfil-card form-card">
+                <h2>Editar datos</h2>
+
+                <form th:action="@{/perfil/guardar}" method="post" class="perfil-form">
+                    <div class="form-grid">
+                        <div>
+                            <label for="nombre">Nombre</label>
+                            <input type="text" id="nombre" name="nombre" th:value="${usuario.nombre}" required>
+                        </div>
+
+                        <div>
+                            <label for="apellidos">Apellidos</label>
+                            <input type="text" id="apellidos" name="apellidos" th:value="${usuario.apellidos}" required>
+                        </div>
+
+                        <div>
+                            <label for="email">Email</label>
+                            <input type="email" id="email" name="email" th:value="${usuario.email}" required>
+                        </div>
+
+                        <div>
+                            <label for="telefono">Teléfono</label>
+                            <input type="text" id="telefono" name="telefono" th:value="${usuario.telefono}" required>
+                        </div>
+
+                        <div>
+                            <label for="genero">Género</label>
+                            <select id="genero" name="genero">
+                                <option value="Masculino" th:selected="${usuario.genero == 'Masculino'}">Masculino</option>
+                                <option value="Femenino" th:selected="${usuario.genero == 'Femenino'}">Femenino</option>
+                                <option value="Otro" th:selected="${usuario.genero == 'Otro'}">Otro</option>
+                                <option value="Prefiero no decirlo" th:selected="${usuario.genero == 'Prefiero no decirlo'}">Prefiero no decirlo</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="username">Nombre de usuario</label>
+                            <input type="text" id="username" th:value="${usuario.username}" disabled>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="save-btn">Guardar cambios</button>
+                </form>
+            </article>
+        </section>
+    </main>
+
+</body>
+
+</html>

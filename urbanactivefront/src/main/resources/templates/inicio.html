@@ -1,33 +1,48 @@
 <!DOCTYPE html>
-<html lang="en">
+<html xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="/Images/logo.png" type="image/x-icon">
+    <title>Inicio - UrbanActive</title>
     <link rel="stylesheet" href="/css/cssInicio.css">
-    <title>Inicio</title>
+    <link rel="icon" href="/Images/logo.png" type="image/png">
 </head>
 
 <body>
+
     <div th:replace="~{fragments/sidebar :: sidebar}"></div>
-    <div class="content">
-        <img src="/Images/logo.png" alt="Logo UrbanActive" class="logo">
-        <p>Bienvenid@ a UrbanActive <span th:text="${usuario.nombre}"></span>!</p>
-        <p class="text-muted">Descubre, reserva y participa en actividades deportivas cerca de ti.</p>
+
+    <main class="content">
+        <img src="/Images/logo.png" alt="UrbanActive Logo" class="logo">
+
+        <p>Bienvenido a UrbanActive<span th:if="${usuario != null}" th:text="${', ' + usuario.nombre}"></span></p>
+        <p class="text-muted">
+            Tu espacio para descubrir nuevas actividades, organizar planes deportivos y conectar con personas que comparten tus intereses.
+        </p>
+
         <div>
-            <h5>🚀 ¿Por qué usar UrbanActive?</h5>
+            <h5>¿Qué puedes hacer aquí?</h5>
             <ul>
-                <li>Actividades dirigidas por monitores expertos.</li>
-                <li>Reserva online rápida y segura.</li>
-                <li>Acceso a tus actividades desde tu perfil.</li>
+                <li>Explorar actividades deportivas y de ocio activas en tu zona.</li>
+                <li>Crear tus propias actividades si eres monitor u organizador.</li>
+                <li>Gestionar fácilmente tus reservas y revisar tus planes desde “Mis actividades”.</li>
+                <li>Editar tus datos personales y adaptar tu perfil a tu ritmo.</li>
             </ul>
         </div>
-    </div>
 
-    <footer class="footer">
-        <p>© 2023 UrbanActive. Todos los derechos reservados. Desarrollado por el equipo de UrbanActive.</p>
-    </footer>
+        <div>
+            <h5>Empieza ahora</h5>
+            <ul>
+                <li>Consulta el listado general desde la pestaña “Actividades”.</li>
+                <li>Accede a “Mis actividades” para ver tus próximos planes, históricos y cancelaciones.</li>
+                <li>Si eres monitor, crea una nueva actividad y compártela con la comunidad.</li>
+            </ul>
+        </div>
+    </main>
+
+    <div class="footer">
+        UrbanActive · Muévete, descubre y comparte nuevas experiencias
+    </div>
 
 </body>
 

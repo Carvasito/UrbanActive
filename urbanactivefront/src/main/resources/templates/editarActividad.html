@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
-    <title>Crear nueva actividad</title>
+    <title>Editar actividad</title>
     <link rel="stylesheet" href="/css/cssCrearActividad.css">
     <link rel="icon" href="/Images/logo.png" type="image/png">
 </head>
@@ -13,16 +13,19 @@
     <div th:replace="~{fragments/sidebar :: sidebar}"></div>
 
     <div class="content">
-        <h1>Crear nueva actividad</h1>
-        <div id="error-message" th:if="${error}" class="alert alert-danger">
+        <h1>Editar actividad</h1>
+
+        <div th:if="${error}" class="alert alert-danger">
             <p th:text="${error}"></p>
         </div>
 
-        <form th:action="@{/actividad/guardar}" th:object="${actividad}" method="post" enctype="multipart/form-data"
-            id="crearActividadForm">
+        <form th:action="@{/actividad/{id}/editar(id=${actividad.id})}" th:object="${actividad}" method="post"
+              enctype="multipart/form-data" id="crearActividadForm">
+
+            <input type="hidden" th:field="*{id}" />
+
             <label>Tipo de actividad:</label>
             <select th:field="*{deporte}" required>
-                <option value="" disabled selected>Selecciona un deporte</option>
                 <option value="Fútbol">Fútbol</option>
                 <option value="Baloncesto">Baloncesto</option>
                 <option value="Tenis">Tenis</option>
@@ -33,25 +36,20 @@
 
             <label>Nivel de la actividad</label>
             <select th:field="*{nivel}" required>
-                <option value="" disabled selected>Selecciona un nivel</option>
                 <option value="Principiante">Principiante</option>
                 <option value="Intermedio">Intermedio</option>
                 <option value="Avanzado">Avanzado</option>
             </select>
 
-            <p>
-                <label>Ubicación:
-                    <select th:field="*{ubicacion}" required>
-                        <option value="" disabled selected>Selecciona una ubicación</option>
-                        <option value="Madrid">Madrid</option>
-                        <option value="Barcelona">Barcelona</option>
-                        <option value="Valencia">Valencia</option>
-                        <option value="Sevilla">Sevilla</option>
-                        <option value="Zaragoza">Zaragoza</option>
-                        <option value="Málaga">Málaga</option>
-                    </select>
-                </label>
-            </p>
+            <label>Ubicación:</label>
+            <select th:field="*{ubicacion}" required>
+                <option value="Madrid">Madrid</option>
+                <option value="Barcelona">Barcelona</option>
+                <option value="Valencia">Valencia</option>
+                <option value="Sevilla">Sevilla</option>
+                <option value="Zaragoza">Zaragoza</option>
+                <option value="Málaga">Málaga</option>
+            </select>
 
             <label for="direccion">Dirección:</label>
             <input type="text" th:field="*{direccion}" placeholder="Escribe la dirección de la actividad" required />
@@ -65,15 +63,19 @@
             <label>Descripción:</label>
             <textarea th:field="*{descripcion}" placeholder="Escribe una breve descripción de la actividad"></textarea>
 
-            <label>Imagen:</label>
+            <div th:if="${actividad.imagenUrl != null}">
+                <label>Imagen actual:</label>
+                <img th:src="${actividad.imagenUrl}" alt="Imagen actual" style="max-width: 260px; border-radius: 16px; margin-bottom: 12px;"
+                     onerror="this.src='/Images/logo.png'">
+            </div>
+
+            <label>Nueva imagen (opcional):</label>
             <input type="file" name="imagen" accept="image/*" />
 
-            <input type="hidden" name="monitorID" th:value="${usuario.id}" />
-
-            <button type="submit" id="guardarActividad">Guardar actividad</button>
+            <button type="submit" id="guardarActividad">Guardar cambios</button>
         </form>
 
-        <a th:href="@{/inicio}" id="volver">⬅ Volver al inicio</a>
+        <a th:href="@{'/actividad/' + ${actividad.id}}" id="volver">⬅ Volver al detalle</a>
     </div>
 
 </body>
