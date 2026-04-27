@@ -12,9 +12,11 @@
 <body>
     <div class="registro-container">
         <h1>Registro</h1>
+
         <div id="error-message" th:if="${error}" class="alert alert-danger">
             <p th:text="${error}"></p>
         </div>
+
         <form th:action="@{/registroClientes}" th:object="${cliente}" method="post">
             <label>Nombre:</label>
             <input type="text" th:field="*{nombre}" placeholder="Introduce tu nombre" required />
@@ -45,17 +47,37 @@
             <label>Contraseña:</label>
             <input type="password" th:field="*{password}" placeholder="Introduce tu contraseña" required />
 
-            <div id="deporte-container">
-                <label>Deporte favorito:</label>
-                <select th:field="*{preferencias}" required>
-                    <option value="" selected>Selecciona tu deporte favorito</option>
-                    <option value="Fútbol">Fútbol</option>
-                    <option value="Baloncesto">Baloncesto</option>
-                    <option value="Tenis">Tenis</option>
-                    <option value="Natación">Natación</option>
-                    <option value="Ciclismo">Ciclismo</option>
-                    <option value="Running">Running</option>
-                </select>
+            <div class="preferences-section"
+                 th:attr="data-current=${cliente.preferencias != null ? cliente.preferencias : ''}">
+                <label>Deportes favoritos</label>
+                <p class="preferences-help">
+                    Puedes elegir varios, uno solo o ninguno. También puedes añadir uno personalizado.
+                </p>
+
+                <div class="preferences-grid">
+                    <label class="preference-option" th:each="deporte : ${deportesDisponibles}">
+                        <input type="checkbox" class="pref-checkbox" th:value="${deporte}">
+                        <span th:text="${deporte}">Fútbol</span>
+                    </label>
+                </div>
+
+                <div class="custom-preference-box">
+                    <label for="nuevaPreferencia">Añadir otro deporte</label>
+                    <div class="custom-preference-row">
+                        <input type="text" id="nuevaPreferencia" placeholder="Ej. Pádel, Escalada, Crossfit">
+                        <button type="button" id="addCustomPreferenceBtn" class="secondary-btn">Añadir</button>
+                    </div>
+                </div>
+
+                <div class="selected-preferences-box">
+                    <span class="selected-preferences-title">Favoritos seleccionados</span>
+                    <div id="selectedPreferencesChips" class="preference-chip-list"></div>
+                    <p id="selectedPreferencesEmpty" class="empty-preferences-text">
+                        No has seleccionado deportes favoritos.
+                    </p>
+                </div>
+
+                <input type="hidden" th:field="*{preferencias}" id="preferencias">
             </div>
 
             <button type="submit">Registrarse</button>
@@ -63,6 +85,138 @@
 
         <a class="back-link" th:href="@{/login}">⬅ Volver al login</a>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const hiddenInput = document.getElementById('preferencias');
+            const chipContainer = document.getElementById('selectedPreferencesChips');
+            const emptyMessage = document.getElementById('selectedPreferencesEmpty');
+            const customInput = document.getElementById('nuevaPreferencia');
+            const addButton = document.getElementById('addCustomPreferenceBtn');
+            const checkboxes = document.querySelectorAll('.pref-checkbox');
+
+            if (!hiddenInput || !chipContainer || !emptyMessage) {
+                return;
+            }
+
+            let selected = parseValues(hiddenInput.value || '');
+
+            function normalize(text) {
+                return text
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .trim()
+                    .toLowerCase();
+            }
+
+            function formatValue(text) {
+                return text
+                    .trim()
+                    .replace(/\s+/g, ' ')
+                    .split(' ')
+                    .filter(Boolean)
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                    .join(' ');
+            }
+
+            function parseValues(raw) {
+                const values = raw
+                    .split(/[,\n;|]/)
+                    .map(v => v.trim())
+                    .filter(Boolean)
+                    .map(formatValue);
+
+                const uniques = [];
+                values.forEach(v => {
+                    if (!uniques.some(u => normalize(u) === normalize(v))) {
+                        uniques.push(v);
+                    }
+                });
+                return uniques;
+            }
+
+            function syncCheckboxes() {
+                checkboxes.forEach(cb => {
+                    cb.checked = selected.some(value => normalize(value) === normalize(cb.value));
+                });
+            }
+
+            function renderChips() {
+                chipContainer.innerHTML = '';
+
+                selected.forEach(value => {
+                    const chip = document.createElement('span');
+                    chip.className = 'preference-chip';
+
+                    const text = document.createElement('span');
+                    text.textContent = value;
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'remove-chip-btn';
+                    removeBtn.textContent = '×';
+                    removeBtn.addEventListener('click', function () {
+                        selected = selected.filter(item => normalize(item) !== normalize(value));
+                        syncAll();
+                    });
+
+                    chip.appendChild(text);
+                    chip.appendChild(removeBtn);
+                    chipContainer.appendChild(chip);
+                });
+            }
+
+            function syncAll() {
+                hiddenInput.value = selected.join(', ');
+                renderChips();
+                syncCheckboxes();
+                emptyMessage.style.display = selected.length === 0 ? 'block' : 'none';
+            }
+
+            checkboxes.forEach(cb => {
+                cb.addEventListener('change', function () {
+                    const value = formatValue(cb.value);
+
+                    if (cb.checked) {
+                        if (!selected.some(item => normalize(item) === normalize(value))) {
+                            selected.push(value);
+                        }
+                    } else {
+                        selected = selected.filter(item => normalize(item) !== normalize(value));
+                    }
+
+                    syncAll();
+                });
+            });
+
+            if (addButton && customInput) {
+                addButton.addEventListener('click', function () {
+                    const value = formatValue(customInput.value || '');
+                    if (!value) {
+                        customInput.focus();
+                        return;
+                    }
+
+                    if (!selected.some(item => normalize(item) === normalize(value))) {
+                        selected.push(value);
+                    }
+
+                    customInput.value = '';
+                    syncAll();
+                    customInput.focus();
+                });
+
+                customInput.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addButton.click();
+                    }
+                });
+            }
+
+            syncAll();
+        });
+    </script>
 </body>
 
 </html>

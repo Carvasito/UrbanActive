@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anuncio y reserva</title>
+    <link rel="stylesheet" href="/css/cssPagoSimulado.css">
+    <link rel="icon" href="/Images/logo.png" type="image/png">
+</head>
+
+<body>
+
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="payment-page">
+        <section class="payment-hero">
+            <p class="payment-kicker">Reserva gratuita</p>
+            <h1>Visualiza el anuncio para completar la reserva</h1>
+            <p>
+                Esta actividad es gratuita. Para completar la reserva, primero debes ver este anuncio ficticio
+                durante unos segundos.
+            </p>
+        </section>
+
+        <div th:if="${error}" class="alert alert-danger">
+            <p th:text="${error}"></p>
+        </div>
+
+        <section class="payment-layout">
+            <article class="payment-card">
+                <h2 th:text="${actividad.deporte}">Running</h2>
+
+                <div class="payment-summary">
+                    <div class="summary-row">
+                        <span>Ubicación</span>
+                        <strong th:text="${actividad.ubicacion}">Madrid</strong>
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Fecha</span>
+                        <strong
+                            th:text="${actividad.fecha != null ? #temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}">
+                            20/04/2026 19:00
+                        </strong>
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Dirección</span>
+                        <strong th:text="${actividad.direccion}">Retiro</strong>
+                    </div>
+
+                    <div class="summary-row highlight-row">
+                        <span>Importe</span>
+                        <strong>0,00 €</strong>
+                    </div>
+                </div>
+            </article>
+
+            <article class="payment-card">
+                <form th:action="@{/pago/anuncio/{actividadId}/completar(actividadId=${actividad.id})}"
+                      method="post"
+                      class="payment-form">
+
+                    <div class="ad-card">
+                        <span class="ad-badge">ANUNCIO</span>
+                        <h3>UrbanEnergy Gel</h3>
+                        <p>
+                            El snack ficticio preferido por los deportistas ficticios de UrbanActive.
+                            Espera a que termine la simulación para desbloquear la reserva.
+                        </p>
+
+                        <div class="countdown-box">
+                            <span>Tiempo restante</span>
+                            <strong id="countdownText">5 s</strong>
+                        </div>
+
+                        <div class="progress-bar">
+                            <div id="adProgress" class="progress-fill"></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="completeAdReservationBtn" disabled>
+                        He visto el anuncio y quiero reservar
+                    </button>
+                </form>
+
+                <div class="payment-actions">
+                    <a th:href="@{/actividad/{id}(id=${actividad.id})}" class="secondary-link">Volver al detalle</a>
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const countdownText = document.getElementById('countdownText');
+            const completeBtn = document.getElementById('completeAdReservationBtn');
+            const progress = document.getElementById('adProgress');
+
+            let segundos = 5;
+            const total = 5;
+
+            const interval = setInterval(function () {
+                segundos -= 1;
+
+                if (countdownText) {
+                    countdownText.textContent = segundos > 0 ? `${segundos} s` : 'Listo';
+                }
+
+                if (progress) {
+                    const porcentaje = ((total - segundos) / total) * 100;
+                    progress.style.width = `${Math.min(100, porcentaje)}%`;
+                }
+
+                if (segundos <= 0) {
+                    clearInterval(interval);
+                    if (completeBtn) {
+                        completeBtn.disabled = false;
+                    }
+                }
+            }, 1000);
+        });
+    </script>
+
+</body>
+</html>

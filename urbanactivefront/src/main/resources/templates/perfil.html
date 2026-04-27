@@ -18,7 +18,7 @@
                 <p class="eyebrow">UrbanActive</p>
                 <h1>Mi perfil</h1>
                 <p class="subtitle">
-                    Aquí puedes consultar y editar tus datos personales.
+                    Consulta y edita tus datos personales, además de tus deportes favoritos para ver mejores recomendaciones.
                 </p>
             </div>
         </section>
@@ -34,11 +34,14 @@
         <section class="perfil-layout">
             <article class="perfil-card resumen-card">
                 <div class="avatar-circle">
-                    <span th:text="${#strings.substring(usuario.nombre,0,1)}">A</span>
+                    <span th:text="${usuario != null and usuario.nombre != null and !#strings.isEmpty(usuario.nombre) ? #strings.substring(usuario.nombre,0,1) : 'U'}">A</span>
                 </div>
 
-                <h2 th:text="${usuario.nombre + ' ' + usuario.apellidos}">Alvaro Carvajal</h2>
-                <p class="role-badge" th:text="${usuario.rol}">monitor</p>
+                <div class="profile-header-text">
+                    <p class="mini-kicker">Perfil personal</p>
+                    <h2 th:text="${usuario.nombre + ' ' + usuario.apellidos}">Alvaro Carvajal</h2>
+                    <p class="role-badge" th:text="${usuario.rol}">cliente</p>
+                </div>
 
                 <div class="summary-list">
                     <div class="summary-item">
@@ -61,12 +64,29 @@
                         <span th:text="${usuario.genero}">Masculino</span>
                     </div>
                 </div>
+
+                <div class="favorite-summary-box" th:if="${esCliente}">
+                    <h3>Deportes favoritos</h3>
+
+                    <div class="preference-chip-list" th:if="${preferenciasLista != null and !#lists.isEmpty(preferenciasLista)}">
+                        <span class="preference-chip"
+                              th:each="preferencia : ${preferenciasLista}"
+                              th:text="${preferencia}">
+                            Running
+                        </span>
+                    </div>
+
+                    <p class="empty-preferences-text"
+                       th:if="${preferenciasLista == null or #lists.isEmpty(preferenciasLista)}">
+                        Aún no has seleccionado deportes favoritos.
+                    </p>
+                </div>
             </article>
 
             <article class="perfil-card form-card">
                 <h2>Editar datos</h2>
 
-                <form th:action="@{/perfil/guardar}" method="post" class="perfil-form">
+                <form th:action="@{/perfil/guardar}" method="post" class="perfil-form" id="perfilForm">
                     <div class="form-grid">
                         <div>
                             <label for="nombre">Nombre</label>
@@ -104,12 +124,190 @@
                         </div>
                     </div>
 
+                    <section class="preferences-section" th:if="${esCliente}">
+                        <div>
+                            <h3>Preferencias deportivas</h3>
+                            <p class="preferences-help">
+                                Selecciona los deportes que más te interesan. Se usarán para personalizar favoritos y recomendaciones.
+                            </p>
+                        </div>
+
+                        <div class="preferences-grid">
+                            <label class="preference-option"
+                                   th:each="deporte : ${deportesDisponibles}">
+                                <input type="checkbox"
+                                       class="preference-checkbox"
+                                       th:value="${deporte}"
+                                       th:checked="${preferenciasLista != null and #lists.contains(preferenciasLista, deporte)}">
+                                <span th:text="${deporte}">Running</span>
+                            </label>
+                        </div>
+
+                        <div class="custom-preference-box">
+                            <label for="customPreferenceInput">Añadir otro deporte</label>
+                            <div class="custom-preference-row">
+                                <input type="text"
+                                       id="customPreferenceInput"
+                                       placeholder="Ejemplo: Pádel">
+                                <button type="button" class="secondary-btn" id="addCustomPreferenceBtn">
+                                    Añadir deporte
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="selected-preferences-box">
+                            <span class="selected-preferences-title">Preferencias seleccionadas</span>
+
+                            <div id="selectedPreferenceChips" class="preference-chip-list"></div>
+
+                            <p id="emptyPreferencesText"
+                               class="empty-preferences-text"
+                               th:if="${preferenciasLista == null or #lists.isEmpty(preferenciasLista)}">
+                                No has seleccionado ningún deporte todavía.
+                            </p>
+                        </div>
+
+                        <input type="hidden" name="preferencias" id="preferenciasHidden"
+                               th:value="${preferenciasUsuario}">
+                    </section>
+
                     <button type="submit" class="save-btn">Guardar cambios</button>
                 </form>
             </article>
         </section>
     </main>
 
-</body>
+    <script th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            const hiddenInput = document.getElementById('preferenciasHidden');
+            const chipContainer = document.getElementById('selectedPreferenceChips');
+            const emptyText = document.getElementById('emptyPreferencesText');
+            const addCustomBtn = document.getElementById('addCustomPreferenceBtn');
+            const customInput = document.getElementById('customPreferenceInput');
+            const checkboxes = Array.from(document.querySelectorAll('.preference-checkbox'));
 
+            if (!hiddenInput || !chipContainer) {
+                return;
+            }
+
+            function normalizarTexto(texto) {
+                return (texto || '').trim().replace(/\s+/g, ' ');
+            }
+
+            function obtenerPreferenciasIniciales() {
+                const raw = hiddenInput.value || '';
+                return raw
+                    .split(/[,;|\n]/)
+                    .map(normalizarTexto)
+                    .filter(Boolean);
+            }
+
+            let preferencias = [...new Set(obtenerPreferenciasIniciales())];
+
+            function sincronizarChecks() {
+                checkboxes.forEach(function (checkbox) {
+                    const valor = normalizarTexto(checkbox.value);
+                    checkbox.checked = preferencias.includes(valor);
+                });
+            }
+
+            function actualizarCampoOculto() {
+                hiddenInput.value = preferencias.join(', ');
+            }
+
+            function renderizarChips() {
+                chipContainer.innerHTML = '';
+
+                if (preferencias.length === 0) {
+                    if (emptyText) {
+                        emptyText.style.display = 'block';
+                    }
+                    actualizarCampoOculto();
+                    sincronizarChecks();
+                    return;
+                }
+
+                if (emptyText) {
+                    emptyText.style.display = 'none';
+                }
+
+                preferencias.forEach(function (preferencia) {
+                    const chip = document.createElement('span');
+                    chip.className = 'preference-chip';
+                    chip.textContent = preferencia;
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'remove-chip-btn';
+                    removeBtn.textContent = '×';
+                    removeBtn.setAttribute('aria-label', 'Eliminar ' + preferencia);
+
+                    removeBtn.addEventListener('click', function () {
+                        preferencias = preferencias.filter(function (item) {
+                            return item !== preferencia;
+                        });
+                        renderizarChips();
+                    });
+
+                    chip.appendChild(removeBtn);
+                    chipContainer.appendChild(chip);
+                });
+
+                actualizarCampoOculto();
+                sincronizarChecks();
+            }
+
+            checkboxes.forEach(function (checkbox) {
+                checkbox.addEventListener('change', function () {
+                    const valor = normalizarTexto(checkbox.value);
+
+                    if (checkbox.checked) {
+                        if (!preferencias.includes(valor)) {
+                            preferencias.push(valor);
+                        }
+                    } else {
+                        preferencias = preferencias.filter(function (item) {
+                            return item !== valor;
+                        });
+                    }
+
+                    preferencias = [...new Set(preferencias)];
+                    renderizarChips();
+                });
+            });
+
+            function agregarPreferenciaCustom() {
+                const valor = normalizarTexto(customInput.value);
+
+                if (!valor) {
+                    return;
+                }
+
+                if (!preferencias.includes(valor)) {
+                    preferencias.push(valor);
+                }
+
+                preferencias = [...new Set(preferencias)];
+                customInput.value = '';
+                renderizarChips();
+            }
+
+            if (addCustomBtn) {
+                addCustomBtn.addEventListener('click', agregarPreferenciaCustom);
+            }
+
+            if (customInput) {
+                customInput.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        agregarPreferenciaCustom();
+                    }
+                });
+            }
+
+            renderizarChips();
+        });
+    </script>
+
+</body>
 </html>

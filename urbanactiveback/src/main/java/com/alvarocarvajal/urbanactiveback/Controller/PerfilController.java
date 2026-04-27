@@ -1,5 +1,7 @@
 package com.alvarocarvajal.urbanactiveback.Controller;
 
+import java.text.Normalizer;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.alvarocarvajal.urbanactiveback.Model.Cliente;
 import com.alvarocarvajal.urbanactiveback.Model.Usuario;
 import com.alvarocarvajal.urbanactiveback.Repository.UsuarioRepository;
 
@@ -53,6 +56,7 @@ public class PerfilController {
         String email = datos.get("email");
         String telefono = datos.get("telefono");
         String genero = datos.get("genero");
+        String preferencias = datos.get("preferencias");
 
         if (nombre == null || nombre.isBlank()) {
             return ResponseEntity.badRequest().body("El nombre es obligatorio.");
@@ -100,9 +104,68 @@ public class PerfilController {
             usuario.setGenero(genero);
         }
 
+        if (usuario instanceof Cliente cliente) {
+            String preferenciasLimpias = limpiarPreferencias(preferencias);
+            if (preferenciasLimpias.length() > 300) {
+                return ResponseEntity.badRequest().body("Has introducido demasiados deportes favoritos.");
+            }
+            cliente.setPreferencias(preferenciasLimpias.isBlank() ? null : preferenciasLimpias);
+        }
+
         usuarioRepository.save(usuario);
         log.info("Perfil actualizado para el usuario con ID: {}", usuario.getId());
 
         return ResponseEntity.ok(usuario);
+    }
+
+    private String limpiarPreferencias(String preferenciasRaw) {
+        if (preferenciasRaw == null || preferenciasRaw.isBlank()) {
+            return "";
+        }
+
+        Map<String, String> valoresUnicos = new LinkedHashMap<>();
+
+        for (String parte : preferenciasRaw.split("[,;|\\n]")) {
+            String limpia = parte == null ? "" : parte.trim().replaceAll("\\s+", " ");
+            if (limpia.isBlank()) {
+                continue;
+            }
+
+            String clave = normalizarTexto(limpia);
+            if (!valoresUnicos.containsKey(clave)) {
+                valoresUnicos.put(clave, capitalizarTexto(limpia));
+            }
+        }
+
+        return String.join(", ", valoresUnicos.values());
+    }
+
+    private String normalizarTexto(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .trim()
+                .toLowerCase();
+    }
+
+    private String capitalizarTexto(String texto) {
+        String[] partes = texto.trim().replaceAll("\\s+", " ").split(" ");
+        StringBuilder resultado = new StringBuilder();
+
+        for (int i = 0; i < partes.length; i++) {
+            String palabra = partes[i];
+            if (palabra.isBlank()) {
+                continue;
+            }
+
+            String palabraFormateada = palabra.substring(0, 1).toUpperCase() +
+                    (palabra.length() > 1 ? palabra.substring(1).toLowerCase() : "");
+
+            if (resultado.length() > 0) {
+                resultado.append(" ");
+            }
+            resultado.append(palabraFormateada);
+        }
+
+        return resultado.toString();
     }
 }

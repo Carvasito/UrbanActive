@@ -5,9 +5,17 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.text.Normalizer;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -26,6 +34,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.alvarocarvajal.urbanactivefront.Model.Actividad;
+import com.alvarocarvajal.urbanactivefront.Model.Cliente;
 import com.alvarocarvajal.urbanactivefront.Model.Usuario;
 
 @Controller
@@ -78,7 +87,6 @@ public class ActividadController {
 
         actividad.setImagenUrl(guardarImagen(imagen));
         actividad.setEstado("Disponible");
-        actividad.setPrecio(0);
 
         try {
             String url = usuarioServiceURL + "/myapi/monitor/" + usuarioId + "/actividades";
@@ -95,6 +103,8 @@ public class ActividadController {
         List<Actividad> actividades = getActividades();
         model.addAttribute("actividades", actividades);
         model.addAttribute("currentPage", "actividades");
+        model.addAttribute("calendarAction", "/actividad/actividades");
+        cargarTextosVistaActividades(model);
         return VISTA_ACTIVIDADES;
     }
 
@@ -256,7 +266,6 @@ public class ActividadController {
             }
 
             actividad.setId(id);
-            actividad.setPrecio(0);
 
             String url = usuarioServiceURL + "/myapi/actividad/" + id + "/editar";
             restTemplate.put(url, actividad);
@@ -340,6 +349,8 @@ public class ActividadController {
         List<Actividad> actividades = getActividades();
         model.addAttribute("actividades", actividades);
         model.addAttribute("currentPage", "actividades");
+        model.addAttribute("calendarAction", "/actividad/actividades");
+        cargarTextosVistaActividades(model);
         return VISTA_ACTIVIDADES;
     }
 
@@ -349,25 +360,42 @@ public class ActividadController {
             @RequestParam(required = false) String ubicacion,
             @RequestParam(required = false) String deporte,
             @RequestParam(required = false) String nivel,
+            @RequestParam(required = false) String fechas,
             Model model) {
 
         LocalDateTime fechaActual = LocalDateTime.now();
-
         List<Actividad> actividades = getActividades();
 
-        List<Actividad> actividadesFiltradas = actividades.stream()
+        List<Actividad> actividadesBase = actividades.stream()
+                .filter(a -> a.getFecha() != null)
                 .filter(a -> {
                     if ("futuras".equalsIgnoreCase(mostrar)) {
                         return a.getFecha().isAfter(fechaActual);
-                    } else if ("pasadas".equalsIgnoreCase(mostrar)) {
+                    }
+                    if ("pasadas".equalsIgnoreCase(mostrar)) {
                         return a.getFecha().isBefore(fechaActual);
                     }
                     return true;
                 })
                 .filter(a -> ubicacion == null || ubicacion.isEmpty() || ubicacion.equalsIgnoreCase(a.getUbicacion()))
-                .filter(a -> deporte == null || deporte.isEmpty() || deporte.equalsIgnoreCase(a.getDeporte()))
+                .filter(a -> deporte == null || deporte.isEmpty() || coincideTextoPlano(a.getDeporte(), deporte))
                 .filter(a -> nivel == null || nivel.isEmpty() || nivel.equalsIgnoreCase(a.getNivel()))
+                .sorted(Comparator.comparing(Actividad::getFecha))
                 .toList();
+
+        Set<LocalDate> fechasSeleccionadas = parseFechasSeleccionadas(fechas);
+
+        List<Actividad> actividadesFiltradas = actividadesBase.stream()
+                .filter(a -> fechasSeleccionadas.isEmpty() || fechasSeleccionadas.contains(a.getFecha().toLocalDate()))
+                .sorted(Comparator.comparing(Actividad::getFecha))
+                .toList();
+
+        String fechasSeleccionadasTexto = convertirFechasACadena(fechasSeleccionadas);
+        String diasConActividadesTexto = actividadesBase.stream()
+                .map(a -> a.getFecha().toLocalDate().toString())
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(","));
 
         model.addAttribute("actividades", actividadesFiltradas);
         model.addAttribute("mostrar", mostrar);
@@ -375,10 +403,115 @@ public class ActividadController {
         model.addAttribute("deporte", deporte);
         model.addAttribute("nivel", nivel);
         model.addAttribute("fechaActual", fechaActual);
-
-        Usuario usuario = (Usuario) model.getAttribute("usuario");
-        model.addAttribute("usuario", usuario);
+        model.addAttribute("fechasSeleccionadasTexto", fechasSeleccionadasTexto);
+        model.addAttribute("diasConActividadesTexto", diasConActividadesTexto);
+        model.addAttribute("hayFiltroFecha", !fechasSeleccionadas.isEmpty());
+        model.addAttribute("numeroFechasSeleccionadas", fechasSeleccionadas.size());
         model.addAttribute("currentPage", "actividades");
+        model.addAttribute("calendarAction", "/actividad/actividades");
+
+        cargarTextosVistaActividades(model);
+
+        return VISTA_ACTIVIDADES;
+    }
+
+    @GetMapping("/favoritos")
+    public String listarFavoritos(
+            @RequestParam(required = false) String mostrar,
+            @RequestParam(required = false) String ubicacion,
+            @RequestParam(required = false) String nivel,
+            @RequestParam(required = false) String fechas,
+            Model model) {
+
+        LocalDateTime fechaActual = LocalDateTime.now();
+        Usuario usuario = (Usuario) model.getAttribute("usuario");
+
+        boolean esCliente = usuario != null && "cliente".equalsIgnoreCase(usuario.getRol());
+
+        String preferenciaFavorita = null;
+
+        if (esCliente) {
+            try {
+                String urlCliente = usuarioServiceURL + "/myapi/cliente/" + usuario.getId();
+                Cliente cliente = restTemplate.getForObject(urlCliente, Cliente.class);
+                if (cliente != null) {
+                    preferenciaFavorita = cliente.getPreferencias();
+                }
+            } catch (Exception e) {
+                logger.info("No se pudo obtener la preferencia del cliente: " + e.getMessage());
+            }
+        }
+
+        List<String> preferenciasLista = extraerPreferencias(preferenciaFavorita);
+
+        Set<LocalDate> fechasSeleccionadas = parseFechasSeleccionadas(fechas);
+        List<Actividad> actividadesBase = List.of();
+        List<Actividad> actividadesFiltradas = List.of();
+
+        if (esCliente && preferenciaFavorita != null && !preferenciaFavorita.isBlank()) {
+            List<Actividad> actividades = getActividades();
+            final String preferenciaFinal = preferenciaFavorita;
+
+            actividadesBase = actividades.stream()
+                    .filter(a -> a.getFecha() != null)
+                    .filter(a -> coincideConPreferencias(a.getDeporte(), preferenciaFinal))
+                    .filter(a -> {
+                        if ("futuras".equalsIgnoreCase(mostrar)) {
+                            return a.getFecha().isAfter(fechaActual);
+                        }
+                        if ("pasadas".equalsIgnoreCase(mostrar)) {
+                            return a.getFecha().isBefore(fechaActual);
+                        }
+                        return true;
+                    })
+                    .filter(a -> ubicacion == null || ubicacion.isEmpty() || ubicacion.equalsIgnoreCase(a.getUbicacion()))
+                    .filter(a -> nivel == null || nivel.isEmpty() || nivel.equalsIgnoreCase(a.getNivel()))
+                    .sorted(Comparator.comparing(Actividad::getFecha))
+                    .toList();
+
+            actividadesFiltradas = actividadesBase.stream()
+                    .filter(a -> fechasSeleccionadas.isEmpty() || fechasSeleccionadas.contains(a.getFecha().toLocalDate()))
+                    .sorted(Comparator.comparing(Actividad::getFecha))
+                    .toList();
+        }
+
+        String fechasSeleccionadasTexto = convertirFechasACadena(fechasSeleccionadas);
+        String diasConActividadesTexto = actividadesBase.stream()
+                .map(a -> a.getFecha().toLocalDate().toString())
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(","));
+
+        model.addAttribute("actividades", actividadesFiltradas);
+        model.addAttribute("mostrar", mostrar);
+        model.addAttribute("ubicacion", ubicacion);
+        model.addAttribute("deporte", preferenciaFavorita);
+        model.addAttribute("nivel", nivel);
+        model.addAttribute("fechaActual", fechaActual);
+        model.addAttribute("fechasSeleccionadasTexto", fechasSeleccionadasTexto);
+        model.addAttribute("diasConActividadesTexto", diasConActividadesTexto);
+        model.addAttribute("hayFiltroFecha", !fechasSeleccionadas.isEmpty());
+        model.addAttribute("numeroFechasSeleccionadas", fechasSeleccionadas.size());
+        model.addAttribute("currentPage", "favoritos");
+        model.addAttribute("calendarAction", "/actividad/favoritos");
+
+        model.addAttribute("tituloPagina", "Actividades favoritas");
+        model.addAttribute("subtituloPagina", "Aquí solo aparecen las actividades relacionadas con tus deportes favoritos.");
+        model.addAttribute("mostrarFiltroDeporte", false);
+        model.addAttribute("preferenciaFavorita", preferenciaFavorita);
+        model.addAttribute("preferenciasLista", preferenciasLista);
+
+        if (!esCliente) {
+            model.addAttribute("mensajeInfoFavoritos", "La vista de favoritos está disponible solo para clientes.");
+        } else if (preferenciasLista.isEmpty()) {
+            model.addAttribute("mensajeInfoFavoritos", "No has seleccionado deportes favoritos todavía.");
+        } else if (actividadesFiltradas.isEmpty()) {
+            model.addAttribute("mensajeInfoFavoritos", "No hay actividades disponibles para tus deportes favoritos con esos filtros.");
+        }
+
+        model.addAttribute("mensajeVacioTitulo", "No hay actividades favoritas");
+        model.addAttribute("mensajeVacioTexto", "No hay resultados para tus deportes favoritos con los filtros actuales.");
+        model.addAttribute("urlResetFiltros", "/actividad/favoritos");
 
         return VISTA_ACTIVIDADES;
     }
@@ -425,15 +558,11 @@ public class ActividadController {
         Actividad actividad = restTemplate.getForObject(detalleUrl, Actividad.class);
         model.addAttribute("actividad", actividad);
 
-        logger.info("Detalles de la actividad recuperados: " + actividad);
-
         Usuario usuario = (Usuario) model.getAttribute("usuario");
         boolean reservado = false;
         boolean enMisActividades = false;
 
         if (usuario != null) {
-            logger.info("El usuario tiene el rol: " + usuario.getRol());
-
             if ("monitor".equals(usuario.getRol())
                     && actividad.getMonitor() != null
                     && actividad.getMonitor().getId().equals(usuario.getId())) {
@@ -449,7 +578,6 @@ public class ActividadController {
                         enMisActividades = true;
                     }
                 } catch (HttpClientErrorException e) {
-                    logger.info("Error al verificar la reserva: " + e.getMessage());
                     model.addAttribute("error", "No se pudo verificar el estado de la reserva.");
                 }
             }
@@ -465,5 +593,84 @@ public class ActividadController {
         model.addAttribute("actividadCancelada", actividadCancelada);
 
         return null;
+    }
+
+    private Set<LocalDate> parseFechasSeleccionadas(String fechas) {
+        Set<LocalDate> resultado = new LinkedHashSet<>();
+
+        if (fechas == null || fechas.isBlank()) {
+            return resultado;
+        }
+
+        Arrays.stream(fechas.split(","))
+                .map(String::trim)
+                .filter(texto -> !texto.isBlank())
+                .forEach(texto -> {
+                    try {
+                        resultado.add(LocalDate.parse(texto));
+                    } catch (DateTimeParseException e) {
+                        logger.info("Fecha ignorada por formato inválido: " + texto);
+                    }
+                });
+
+        return resultado;
+    }
+
+    private String convertirFechasACadena(Set<LocalDate> fechasSeleccionadas) {
+        return fechasSeleccionadas.stream()
+                .sorted()
+                .map(LocalDate::toString)
+                .collect(Collectors.joining(","));
+    }
+
+    private boolean coincideConPreferencias(String deporteActividad, String preferenciasCliente) {
+        if (deporteActividad == null || preferenciasCliente == null
+                || deporteActividad.isBlank() || preferenciasCliente.isBlank()) {
+            return false;
+        }
+
+        String deporteNormalizado = normalizarTexto(deporteActividad);
+
+        return Arrays.stream(preferenciasCliente.split("[,;|\\n]"))
+                .map(String::trim)
+                .filter(texto -> !texto.isBlank())
+                .map(this::normalizarTexto)
+                .anyMatch(preferencia -> preferencia.equals(deporteNormalizado));
+    }
+
+    private boolean coincideTextoPlano(String texto1, String texto2) {
+        if (texto1 == null || texto2 == null || texto1.isBlank() || texto2.isBlank()) {
+            return false;
+        }
+        return normalizarTexto(texto1).equals(normalizarTexto(texto2));
+    }
+
+    private String normalizarTexto(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .trim()
+                .toLowerCase();
+    }
+
+    private List<String> extraerPreferencias(String preferencias) {
+        if (preferencias == null || preferencias.isBlank()) {
+            return List.of();
+        }
+
+        return Arrays.stream(preferencias.split("[,;|\\n]"))
+                .map(String::trim)
+                .filter(texto -> !texto.isBlank())
+                .distinct()
+                .toList();
+    }
+
+    private void cargarTextosVistaActividades(Model model) {
+        model.addAttribute("tituloPagina", "Actividades disponibles");
+        model.addAttribute("subtituloPagina", "Explora, filtra por fecha desde el calendario y consulta las actividades en orden cronológico.");
+        model.addAttribute("mostrarFiltroDeporte", true);
+        model.addAttribute("mensajeVacioTitulo", "No hay actividades para esos filtros");
+        model.addAttribute("mensajeVacioTexto", "Cambia el mes, selecciona otros días en el calendario o restablece los filtros para ver más opciones.");
+        model.addAttribute("urlResetFiltros", "/actividad/actividades");
+        model.addAttribute("preferenciasLista", List.of());
     }
 }

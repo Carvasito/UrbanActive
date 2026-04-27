@@ -6,21 +6,19 @@
     <title>Detalle de actividad</title>
     <link rel="stylesheet" href="/css/cssDetalleActividad.css">
     <link rel="icon" href="/Images/logo.png" type="image/png">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 
 <body>
+
     <div th:replace="~{fragments/sidebar :: sidebar}"></div>
 
     <main id="detalle-page">
         <section class="hero-detail-card">
-            <div class="hero-copy">
-                <p class="eyebrow">UrbanActive</p>
-                <h1>Detalles de la actividad</h1>
-                <p class="hero-subtitle">
-                    Revisa toda la información de la actividad, sus participantes y las acciones disponibles.
-                </p>
-            </div>
+            <p class="eyebrow">UrbanActive</p>
+            <h1>Detalle de actividad</h1>
+            <p class="hero-subtitle">
+                Consulta toda la información de la actividad y gestiona tu inscripción.
+            </p>
         </section>
 
         <div th:if="${success}" class="alert alert-success">
@@ -31,41 +29,39 @@
             <p th:text="${error}"></p>
         </div>
 
-        <div th:if="${usuario.rol == 'cliente' and actividadPasada}" class="alert alert-danger">
-            <p>La actividad ya ha pasado, por lo que no es posible apuntarse o desapuntarse.</p>
-        </div>
-
-        <div th:if="${usuario.rol == 'monitor' and actividad.monitor.id == usuario.id and actividadPasada}" class="alert alert-danger">
-            <p>La actividad ya ha pasado, por lo que no puedes editarla ni eliminarla.</p>
-        </div>
-
-        <div th:if="${usuario.rol == 'monitor' and actividad.monitor.id != usuario.id}" class="alert alert-danger">
-            <p>No puedes editar la actividad, no eres el monitor que la ha creado.</p>
-        </div>
-
         <section class="detalle-grid">
             <div class="main-column">
                 <article class="activity-main-card">
                     <div class="activity-image-wrap">
-                        <img th:src="${actividad.imagenUrl}" alt="Imagen de actividad"
-                             onerror="this.src='/Images/logo.png'">
-                        <span class="state-chip"
-                              th:classappend="${actividad.estado == 'Cancelada'} ? ' chip-cancelada' :
-                                              (${actividad.estado == 'Completa'} ? ' chip-completa' : ' chip-disponible')"
+                        <img th:src="${actividad.imagenUrl}" alt="Imagen actividad"
+                             onerror="this.src='/Images/default.jpg'">
+
+                        <span class="state-chip chip-disponible"
+                              th:if="${actividad.estado == 'Disponible'}"
                               th:text="${actividad.estado}">
                             Disponible
+                        </span>
+
+                        <span class="state-chip chip-cancelada"
+                              th:if="${actividad.estado == 'Cancelada'}"
+                              th:text="${actividad.estado}">
+                            Cancelada
+                        </span>
+
+                        <span class="state-chip chip-completa"
+                              th:if="${actividad.estado == 'Completa'}"
+                              th:text="${actividad.estado}">
+                            Completa
                         </span>
                     </div>
 
                     <div class="activity-content">
                         <div class="title-row">
-                            <div>
-                                <h2 th:text="${actividad.deporte}">Running</h2>
-                                <p class="date-line"
-                                   th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}">
-                                    09/04/2026 19:30
-                                </p>
-                            </div>
+                            <h2 th:text="${actividad.deporte}">Running</h2>
+                            <p class="date-line"
+                               th:text="${actividad.fecha != null ? #temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}">
+                                20/04/2026 19:00
+                            </p>
                         </div>
 
                         <div class="info-grid">
@@ -81,100 +77,135 @@
 
                             <div class="info-box">
                                 <span class="info-label">Nivel</span>
-                                <span th:text="${actividad.nivel}">Principiante</span>
+                                <span th:text="${actividad.nivel}">Intermedio</span>
                             </div>
 
                             <div class="info-box">
-                                <span class="info-label">Máx. participantes</span>
-                                <span th:text="${actividad.maxParticipantes}">20</span>
+                                <span class="info-label">Máximo participantes</span>
+                                <span th:text="${actividad.maxParticipantes}">10</span>
+                            </div>
+
+                            <div class="info-box">
+                                <span class="info-label">Precio</span>
+                                <span th:text="${actividad.precio > 0 ? #numbers.formatDecimal(actividad.precio, 1, 2) + ' €' : 'Gratis'}">
+                                    Gratis
+                                </span>
+                            </div>
+
+                            <div class="info-box">
+                                <span class="info-label">Reserva</span>
+                                <span th:text="${actividad.precio > 0 ? 'Pago simulado' : 'Anuncio + reserva'}">
+                                    Anuncio + reserva
+                                </span>
                             </div>
                         </div>
 
                         <div class="description-card">
                             <h3>Descripción</h3>
-                            <p th:text="${actividad.descripcion}">
-                                Descripción de la actividad
-                            </p>
+                            <p th:text="${actividad.descripcion}">Descripción de la actividad</p>
                         </div>
 
                         <div class="actions-grid">
-                            <form th:if="${usuario.rol == 'cliente' and !reservado and !actividadPasada}"
-                                  th:action="@{'/actividad/' + ${actividad.id} + '/reservar'}" method="post">
-                                <input type="hidden" name="usuarioId" th:value="${usuario.id}" />
-                                <button type="submit" class="action-btn primary-btn">Apuntarme a la actividad</button>
-                            </form>
-
-                            <form th:if="${usuario.rol == 'cliente' and reservado and !actividadPasada}"
-                                  th:action="@{'/actividad/' + ${actividad.id} + '/cancelar'}" method="post">
-                                <input type="hidden" name="usuarioId" th:value="${usuario.id}" />
-                                <button type="submit" class="action-btn danger-btn">Desapuntarme</button>
-                            </form>
-
-                            <form th:if="${usuario.rol == 'monitor' and actividad.monitor.id == usuario.id and !actividadPasada}"
-                                  th:action="@{'/actividad/' + ${actividad.id} + '/editar'}" method="get">
-                                <button type="submit" class="action-btn primary-btn">Editar actividad</button>
-                            </form>
-
-                            <form th:if="${usuario.rol == 'monitor' and actividad.monitor.id == usuario.id and !actividadPasada and !actividadCancelada}"
-                                  th:action="@{'/actividad/' + ${actividad.id} + '/cancelarActividad'}" method="post">
-                                <button type="submit" class="action-btn warning-btn"
-                                        onclick="return confirm('¿Estás seguro de que deseas cancelar esta actividad?');">
-                                    Cancelar actividad
+                            <div th:if="${usuario != null and usuario.rol == 'cliente' and !reservado and !actividadPasada and !actividadCancelada and actividad.estado != 'Completa'}">
+                                <button type="button"
+                                        class="action-btn success-btn"
+                                        th:if="${actividad.precio <= 0}"
+                                        th:onclick="|confirmarReservaGratis(${actividad.id})|">
+                                    Ver anuncio y reservar
                                 </button>
+
+                                <button type="button"
+                                        class="action-btn primary-btn"
+                                        th:if="${actividad.precio > 0}"
+                                        th:onclick="|window.location.href='/pago/actividad/${actividad.id}'|">
+                                    Pagar y reservar
+                                </button>
+                            </div>
+
+                            <form th:if="${usuario != null and usuario.rol == 'cliente' and reservado and !actividadPasada and !actividadCancelada}"
+                                  th:action="@{/actividad/{id}/cancelar(id=${actividad.id})}"
+                                  method="post">
+                                <input type="hidden" name="usuarioId" th:value="${usuario.id}">
+                                <button type="submit" class="action-btn warning-btn">Cancelar inscripción</button>
                             </form>
 
-                            <form th:if="${usuario.rol == 'monitor' and actividad.monitor.id == usuario.id and !actividadPasada and actividadCancelada}"
-                                  th:action="@{'/actividad/' + ${actividad.id} + '/reabrir'}" method="post">
-                                <button type="submit" class="action-btn success-btn"
-                                        onclick="return confirm('¿Estás seguro de que deseas reabrir esta actividad?');">
-                                    Reabrir actividad
-                                </button>
+                            <form th:if="${usuario != null and usuario.rol == 'monitor' and actividad.monitor != null and actividad.monitor.id == usuario.id and !actividadPasada and !actividadCancelada}"
+                                  th:action="@{/actividad/{id}/cancelarActividad(id=${actividad.id})}"
+                                  method="post">
+                                <button type="submit" class="action-btn danger-btn">Cancelar actividad</button>
                             </form>
 
-                            <form th:if="${usuario.rol == 'monitor' and actividad.monitor.id == usuario.id and !actividadPasada}"
-                                  th:action="@{'/actividad/' + ${actividad.id} + '/eliminar'}" method="post">
-                                <button type="submit" class="action-btn danger-btn"
-                                        onclick="return confirm('¿Estás seguro de que deseas eliminar esta actividad?');">
-                                    Eliminar actividad
-                                </button>
+                            <form th:if="${usuario != null and usuario.rol == 'monitor' and actividad.monitor != null and actividad.monitor.id == usuario.id and actividadCancelada and !actividadPasada}"
+                                  th:action="@{/actividad/{id}/reabrir(id=${actividad.id})}"
+                                  method="post">
+                                <button type="submit" class="action-btn success-btn">Reabrir actividad</button>
                             </form>
+
+                            <button type="button"
+                                    class="action-btn primary-btn"
+                                    th:if="${usuario != null and usuario.rol == 'monitor' and actividad.monitor != null and actividad.monitor.id == usuario.id and !actividadCancelada and !actividadPasada}"
+                                    th:onclick="|window.location.href='/actividad/${actividad.id}/editar'|">
+                                Editar actividad
+                            </button>
+
+                            <form th:if="${usuario != null and usuario.rol == 'monitor' and actividad.monitor != null and actividad.monitor.id == usuario.id}"
+                                  th:action="@{/actividad/{id}/eliminar(id=${actividad.id})}"
+                                  method="post">
+                                <button type="submit" class="action-btn danger-btn">Eliminar actividad</button>
+                            </form>
+                        </div>
+
+                        <div class="description-card" th:if="${usuario != null and usuario.rol == 'cliente' and !reservado and !actividadPasada and !actividadCancelada}">
+                            <h3 th:if="${actividad.precio <= 0}">Reserva gratuita con anuncio</h3>
+                            <h3 th:if="${actividad.precio > 0}">Pago simulado</h3>
+
+                            <p th:if="${actividad.precio <= 0}">
+                                Esta actividad es gratuita, pero para completar la reserva tendrás que visualizar un anuncio ficticio durante unos segundos.
+                            </p>
+
+                            <p th:if="${actividad.precio > 0}">
+                                Esta actividad requiere un pago simulado. Usa la tarjeta demo 4242 4242 4242 4242 / 12/30 / 123.
+                            </p>
+                        </div>
+
+                        <div class="back-actions">
+                            <a th:if="${currentPage == 'misactividades'}"
+                               th:href="@{/actividad/misActividades(userId=${usuario.id})}"
+                               class="back-link">
+                                ← Volver a mis actividades
+                            </a>
+
+                            <a th:if="${currentPage != 'misactividades'}"
+                               th:href="@{/actividad/actividades}"
+                               class="back-link">
+                                ← Volver al listado
+                            </a>
                         </div>
                     </div>
                 </article>
 
                 <article class="participants-card">
                     <div class="section-title-row">
-                        <h3>Participantes inscritos</h3>
-                        <span class="participant-count" th:text="${#lists.size(actividad.reservas)} + ' inscritos'">0 inscritos</span>
+                        <h3>Participantes</h3>
+                        <span class="participant-count"
+                              th:text="${actividad.reservas != null ? #lists.size(actividad.reservas) + ' / ' + actividad.maxParticipantes : '0 / ' + actividad.maxParticipantes}">
+                            0 / 10
+                        </span>
                     </div>
 
-                    <div th:if="${#lists.isEmpty(actividad.reservas)}" class="empty-participants">
-                        Todavía no hay participantes inscritos.
+                    <div class="empty-participants" th:if="${actividad.reservas == null or #lists.isEmpty(actividad.reservas)}">
+                        Todavía no hay participantes apuntados.
                     </div>
 
-                    <ul th:if="${!#lists.isEmpty(actividad.reservas)}" class="participants-list">
+                    <ul class="participants-list" th:if="${actividad.reservas != null and not #lists.isEmpty(actividad.reservas)}">
                         <li th:each="reserva : ${actividad.reservas}">
                             <span class="participant-name"
-                                  th:text="${reserva.cliente.nombre} + ' ' + ${reserva.cliente.apellidos}">
-                                Alvaro Carvajal
+                                  th:text="${reserva.cliente.nombre + ' ' + reserva.cliente.apellidos}">
+                                Participante
                             </span>
                         </li>
                     </ul>
                 </article>
-
-                <div class="back-actions">
-                    <a th:if="${currentPage == 'misactividades'}"
-                       th:href="@{/actividad/misActividades(userId=${usuario.id})}"
-                       class="back-link">
-                        ← Volver a mis actividades
-                    </a>
-
-                    <a th:if="${currentPage != 'misactividades'}"
-                       th:href="@{/actividad/actividades}"
-                       class="back-link">
-                        ← Volver al listado
-                    </a>
-                </div>
             </div>
 
             <aside class="side-column">
@@ -215,34 +246,61 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script th:inline="javascript">
-        var map = L.map('map').setView([40.4168, -3.7038], 6);
-
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors',
-            maxZoom: 18
-        }).addTo(map);
-
-        /*<![CDATA[*/
-        let actividad = /*[[${actividad}]]*/ {};
-        /*]]>*/
-
-        if (actividad.latitud && actividad.longitud) {
-            let lat = parseFloat(actividad.latitud);
-            let lon = parseFloat(actividad.longitud);
-
-            let popupHtml = `
-                <strong>${actividad.deporte}</strong><br>
-                <em>${actividad.ubicacion}</em><br>
-                ${actividad.direccion}<br>
-                <strong>Fecha:</strong> ${actividad.fecha ? actividad.fecha.replace('T', ' ').substring(0, 16) : ''}<br>
-                <strong>Estado:</strong> ${actividad.estado}
-            `;
-
-            L.marker([lat, lon]).addTo(map).bindPopup(popupHtml).openPopup();
-            map.setView([lat, lon], 13);
+        function confirmarReservaGratis(actividadId) {
+            const aceptar = confirm('Esta actividad es gratis. ¿Quieres ver un anuncio para completar la reserva?');
+            if (aceptar) {
+                window.location.href = '/pago/anuncio/' + actividadId;
+            }
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const mapContainer = document.getElementById('map');
+            if (!mapContainer) {
+                return;
+            }
+
+            const defaultCenter = [40.4168, -3.7038];
+            const map = L.map('map', {
+                scrollWheelZoom: false
+            }).setView(defaultCenter, 6);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 18
+            }).addTo(map);
+
+            /*<![CDATA[*/
+            let actividad = /*[[${actividad}]]*/ {};
+            /*]]>*/
+
+            function refrescarMapa() {
+                setTimeout(function () {
+                    map.invalidateSize();
+                }, 180);
+            }
+
+            window.addEventListener('resize', refrescarMapa);
+            refrescarMapa();
+
+            if (actividad.latitud && actividad.longitud) {
+                const lat = parseFloat(actividad.latitud);
+                const lon = parseFloat(actividad.longitud);
+
+                const popupHtml = `
+                    <strong>${actividad.deporte}</strong><br>
+                    <em>${actividad.ubicacion}</em><br>
+                    ${actividad.direccion}<br>
+                    <strong>Fecha:</strong> ${actividad.fecha ? actividad.fecha.replace('T', ' ').substring(0, 16) : ''}<br>
+                    <strong>Estado:</strong> ${actividad.estado}
+                `;
+
+                const marker = L.marker([lat, lon]).addTo(map).bindPopup(popupHtml);
+                map.setView([lat, lon], 15);
+                marker.openPopup();
+                refrescarMapa();
+            }
+        });
     </script>
 
 </body>
-
 </html>

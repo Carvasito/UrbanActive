@@ -8,7 +8,7 @@ body {
 }
 
 .registro-container {
-  width: min(760px, 100%);
+  width: min(860px, 100%);
   padding: 34px;
   border-radius: 32px;
   background: var(--surface);
@@ -39,4 +39,123 @@ body {
 
 .alert-danger {
   margin-bottom: 18px;
+}
+
+.preferences-section {
+  margin-top: 6px;
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 16px;
+}
+
+.preferences-help {
+  margin: 0;
+  color: var(--muted);
+}
+
+.preferences-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.preference-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.preference-option input {
+  width: auto;
+  margin: 0;
+}
+
+.custom-preference-box {
+  display: grid;
+  gap: 10px;
+}
+
+.custom-preference-row {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 12px;
+}
+
+.secondary-btn {
+  border-radius: 18px !important;
+  background: #fff !important;
+  color: var(--primary) !important;
+  border: 1px solid rgba(37, 99, 235, 0.16) !important;
+  box-shadow: none !important;
+}
+
+.selected-preferences-box {
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(37, 99, 235, 0.06);
+  border: 1px dashed rgba(37, 99, 235, 0.2);
+}
+
+.selected-preferences-title {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.preference-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.preference-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.remove-chip-btn {
+  width: 24px !important;
+  height: 24px;
+  min-width: 24px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  background: rgba(37, 99, 235, 0.18) !important;
+  color: var(--primary) !important;
+}
+
+.empty-preferences-text {
+  margin: 0;
+  color: var(--muted);
+}
+
+.back-link {
+  display: inline-block;
+  margin-top: 18px;
+}
+
+@media (max-width: 680px) {
+  .registro-container {
+    padding: 24px;
+  }
+
+  .custom-preference-row {
+    grid-template-columns: 1fr;
+  }
 }

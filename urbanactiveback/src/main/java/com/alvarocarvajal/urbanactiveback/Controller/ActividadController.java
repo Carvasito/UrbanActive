@@ -78,14 +78,15 @@ public class ActividadController {
             if (actividad.getImagenUrl() != null) {
                 actividadExistente.setImagenUrl(actividad.getImagenUrl());
             }
-            if (actividad.getMaxParticipantes() != 0) {
+            if (actividad.getMaxParticipantes() > 0) {
                 actividadExistente.setMaxParticipantes(actividad.getMaxParticipantes());
             }
             if (actividad.getFecha() != null) {
                 actividadExistente.setFecha(actividad.getFecha());
             }
-
-            actividadExistente.setPrecio(0);
+            if (actividad.getPrecio() >= 0) {
+                actividadExistente.setPrecio(actividad.getPrecio());
+            }
 
             if (!"Cancelada".equals(actividadExistente.getEstado())) {
                 if (reservaRepository.countByActividad(actividadExistente) >= actividadExistente.getMaxParticipantes()) {
@@ -107,8 +108,6 @@ public class ActividadController {
             }
 
             actividadRepository.save(actividadExistente);
-            log.info("La actividad tiene estado: " + actividadExistente.getEstado());
-
             return ResponseEntity.ok("Actividad editada correctamente.");
         } else {
             return ResponseEntity.badRequest().body("Actividad no encontrada.");
@@ -129,50 +128,19 @@ public class ActividadController {
 
     @PostMapping("/{id}/reservar/{usuarioId}")
     public ResponseEntity<?> reservarActividad(@PathVariable Long id, @PathVariable Long usuarioId) {
-        Cliente cliente = clienteRepository.findById(usuarioId).orElse(null);
         Actividad actividad = actividadRepository.findById(id).orElse(null);
 
-        if (cliente == null || actividad == null) {
-            return ResponseEntity.badRequest().body("Cliente o actividad no encontrados.");
+        if (actividad == null) {
+            return ResponseEntity.badRequest().body("Actividad no encontrada.");
         }
 
-        boolean yaReservado = actividad.getReservas().stream()
-                .anyMatch(reserva -> reserva.getCliente().getId().equals(usuarioId));
-
-        if (actividad.getFecha().isBefore(LocalDateTime.now())) {
+        if (actividad.getPrecio() <= 0) {
             return ResponseEntity.badRequest()
-                    .body("Esta actividad ya ha ocurrido. No es posible inscribirse en ella.");
+                    .body("Para reservar una actividad gratuita debes completar antes el anuncio.");
         }
 
-        if ("Cancelada".equalsIgnoreCase(actividad.getEstado())) {
-            return ResponseEntity.badRequest()
-                    .body("Esta actividad ha sido cancelada. No es posible inscribirse en ella.");
-        }
-
-        if (reservaRepository.countByActividad(actividad) >= actividad.getMaxParticipantes()) {
-            return ResponseEntity.badRequest()
-                    .body("Esta actividad está llena. No es posible inscribirse en ella.");
-        }
-
-        if (!yaReservado) {
-            Reserva reserva = new Reserva();
-            reserva.setCliente(cliente);
-            reserva.setActividad(actividad);
-            reserva.setPago(null);
-
-            reservaRepository.save(reserva);
-
-            if (reservaRepository.countByActividad(actividad) >= actividad.getMaxParticipantes()) {
-                actividad.setEstado("Completa");
-            } else {
-                actividad.setEstado("Disponible");
-            }
-            actividadRepository.save(actividad);
-
-            return ResponseEntity.ok("Te has apuntado correctamente a la actividad.");
-        } else {
-            return ResponseEntity.badRequest().body("Ya te encuentras apuntado en la actividad.");
-        }
+        return ResponseEntity.badRequest()
+                .body("Esta actividad requiere completar primero el pago simulado.");
     }
 
     @Transactional
@@ -202,11 +170,10 @@ public class ActividadController {
 
             if (reservaRepository.countByActividad(actividad) < actividad.getMaxParticipantes()) {
                 actividad.setEstado("Disponible");
-                actividadRepository.save(actividad);
             } else {
                 actividad.setEstado("Completa");
-                actividadRepository.save(actividad);
             }
+            actividadRepository.save(actividad);
 
             return ResponseEntity.ok("Has cancelado tu inscripción a la actividad.");
         } else {
@@ -234,7 +201,6 @@ public class ActividadController {
         borrarReservas(id);
 
         actividad.setEstado("Cancelada");
-        actividad.setPrecio(0);
         actividadRepository.save(actividad);
         return ResponseEntity.ok("Actividad cancelada correctamente.");
     }
@@ -251,14 +217,10 @@ public class ActividadController {
             return ResponseEntity.badRequest().body("La actividad no está cancelada.");
         }
 
-        actividad.setPrecio(0);
-
         if (reservaRepository.countByActividad(actividad) >= actividad.getMaxParticipantes()) {
             actividad.setEstado("Completa");
-            actividadRepository.save(actividad);
         } else {
             actividad.setEstado("Disponible");
-            actividadRepository.save(actividad);
         }
 
         actividadRepository.save(actividad);

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
-    <title>Actividades disponibles</title>
+    <title th:text="${tituloPagina != null ? tituloPagina : 'Actividades disponibles'}">Actividades disponibles</title>
     <link rel="stylesheet" href="/css/cssActividades.css">
     <link rel="icon" href="/Images/logo.png" type="image/png">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -14,15 +14,85 @@
     <div th:replace="~{fragments/sidebar :: sidebar}"></div>
 
     <div id="contenido" th:fragment="content">
-        <h1>Actividades disponibles</h1>
+        <div class="page-heading">
+            <div>
+                <h1 th:text="${tituloPagina != null ? tituloPagina : 'Actividades disponibles'}">Actividades disponibles</h1>
+                <p class="page-subtitle"
+                   th:text="${subtituloPagina != null ? subtituloPagina : 'Explora, filtra por fecha desde el calendario y consulta las actividades en orden cronológico.'}">
+                    Explora, filtra por fecha desde el calendario y consulta las actividades en orden cronológico.
+                </p>
+            </div>
+
+            <div class="results-badge">
+                <span th:text="${#lists.size(actividades)} + ' actividad(es)'">0 actividad(es)</span>
+
+                <small th:if="${currentPage == 'favoritos' and preferenciasLista != null and !#lists.isEmpty(preferenciasLista)}"
+                       th:text="${#lists.size(preferenciasLista)} + ' deporte(s) favorito(s)'">
+                    2 deporte(s) favorito(s)
+                </small>
+
+                <small th:if="${currentPage == 'favoritos' and (preferenciasLista == null or #lists.isEmpty(preferenciasLista))}">
+                    Sin favoritos
+                </small>
+
+                <small th:if="${currentPage != 'favoritos'}">
+                    Orden cronológico
+                </small>
+            </div>
+        </div>
+
+        <div class="favorite-sports-panel"
+             th:if="${currentPage == 'favoritos' and preferenciasLista != null and !#lists.isEmpty(preferenciasLista)}">
+            <div class="favorite-sports-text">
+                <p class="favorite-kicker">Tus favoritos</p>
+                <h3>Deportes favoritos guardados</h3>
+                <p>Estas actividades se filtran usando los deportes favoritos que tiene guardados tu perfil.</p>
+            </div>
+
+            <div class="favorite-chip-list">
+                <span class="favorite-chip"
+                      th:each="preferencia : ${preferenciasLista}"
+                      th:text="${preferencia}">
+                    Fútbol
+                </span>
+            </div>
+        </div>
+
+        <div class="selected-calendar-dates"
+             th:if="${mensajeInfoFavoritos != null and mensajeInfoFavoritos != ''}">
+            <h3>Favoritos</h3>
+            <p th:text="${mensajeInfoFavoritos}">Mensaje de favoritos</p>
+        </div>
 
         <div class="filtros-container">
-            <h2>Filtros</h2>
+            <div class="filtros-header">
+                <div>
+                    <h2>Filtros</h2>
+                    <p th:if="${currentPage != 'favoritos'}">
+                        El calendario de la izquierda se combina con estos filtros.
+                    </p>
+                    <p th:if="${currentPage == 'favoritos'}">
+                        El calendario de la izquierda se combina con tus actividades favoritas.
+                    </p>
+                </div>
+
+                <div class="selected-dates-info" th:if="${hayFiltroFecha}">
+                    <span class="selected-dates-label">Fechas seleccionadas</span>
+                    <span class="selected-dates-count" th:text="${numeroFechasSeleccionadas} + ' día(s)'">0 día(s)</span>
+                </div>
+            </div>
+
             <div class="filtros-box">
-                <form th:action="@{/actividad/actividades}" method="get"
-                    style="display: flex; flex-wrap: wrap; gap: 15px;">
+
+                <form th:if="${currentPage != 'favoritos'}"
+                      th:action="@{/actividad/actividades}"
+                      method="get"
+                      class="filtros-formulario">
+
+                    <input type="hidden" name="fechas" th:value="${fechasSeleccionadasTexto}">
+
                     <div>
-                        <label for="mostrar">Fecha:</label>
+                        <label for="mostrar">Fecha general:</label>
                         <select id="mostrar" name="mostrar" onchange="this.form.submit()">
                             <option value="todas" th:selected="${mostrar == 'todas' || mostrar == null}">Todas</option>
                             <option value="futuras" th:selected="${mostrar == 'futuras'}">Próximas actividades</option>
@@ -66,80 +136,219 @@
                         </select>
                     </div>
 
-                    <div>
+                    <div class="filtros-actions">
                         <button type="submit" class="boton">Filtrar</button>
                     </div>
                 </form>
 
-                <a th:href="@{/actividad/actividades}" class="boton">Restablecer filtros</a>
+                <form th:if="${currentPage == 'favoritos'}"
+                      th:action="@{/actividad/favoritos}"
+                      method="get"
+                      class="filtros-formulario">
+
+                    <input type="hidden" name="fechas" th:value="${fechasSeleccionadasTexto}">
+
+                    <div>
+                        <label for="mostrarFav">Fecha general:</label>
+                        <select id="mostrarFav" name="mostrar" onchange="this.form.submit()">
+                            <option value="todas" th:selected="${mostrar == 'todas' || mostrar == null}">Todas</option>
+                            <option value="futuras" th:selected="${mostrar == 'futuras'}">Próximas actividades</option>
+                            <option value="pasadas" th:selected="${mostrar == 'pasadas'}">Actividades pasadas</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="ubicacionFav">Ubicación:</label>
+                        <select id="ubicacionFav" name="ubicacion" onchange="this.form.submit()">
+                            <option value="" th:selected="${ubicacion == null || ubicacion == ''}">Todas las ubicaciones</option>
+                            <option value="Madrid" th:selected="${ubicacion == 'Madrid'}">Madrid</option>
+                            <option value="Barcelona" th:selected="${ubicacion == 'Barcelona'}">Barcelona</option>
+                            <option value="Valencia" th:selected="${ubicacion == 'Valencia'}">Valencia</option>
+                            <option value="Sevilla" th:selected="${ubicacion == 'Sevilla'}">Sevilla</option>
+                            <option value="Zaragoza" th:selected="${ubicacion == 'Zaragoza'}">Zaragoza</option>
+                            <option value="Málaga" th:selected="${ubicacion == 'Málaga'}">Málaga</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="deporteFavorito">Deportes favoritos:</label>
+                        <input id="deporteFavorito"
+                               type="text"
+                               th:value="${preferenciaFavorita != null and preferenciaFavorita != '' ? preferenciaFavorita : 'No seleccionados'}"
+                               readonly>
+                    </div>
+
+                    <div>
+                        <label for="nivelFav">Nivel:</label>
+                        <select id="nivelFav" name="nivel" onchange="this.form.submit()">
+                            <option value="" th:selected="${nivel == null || nivel == ''}">Todos los niveles</option>
+                            <option value="Principiante" th:selected="${nivel == 'Principiante'}">Principiante</option>
+                            <option value="Intermedio" th:selected="${nivel == 'Intermedio'}">Intermedio</option>
+                            <option value="Avanzado" th:selected="${nivel == 'Avanzado'}">Avanzado</option>
+                        </select>
+                    </div>
+
+                    <div class="filtros-actions">
+                        <button type="submit" class="boton">Filtrar</button>
+                    </div>
+                </form>
+
+                <a th:if="${currentPage != 'favoritos'}"
+                   th:href="@{/actividad/actividades}"
+                   class="boton boton-secundario">
+                    Restablecer filtros
+                </a>
+
+                <a th:if="${currentPage == 'favoritos'}"
+                   th:href="@{/actividad/favoritos}"
+                   class="boton boton-secundario">
+                    Restablecer filtros
+                </a>
             </div>
         </div>
 
-        <section id="actividades">
+        <div class="selected-calendar-dates" th:if="${hayFiltroFecha}">
+            <h3>Días seleccionados en el calendario</h3>
+
+            <p th:if="${currentPage != 'favoritos'}">
+                Estás viendo solo las actividades que caen en los días elegidos en la barra lateral.
+            </p>
+
+            <p th:if="${currentPage == 'favoritos'}">
+                Estás viendo solo las actividades favoritas que caen en los días elegidos en la barra lateral.
+            </p>
+        </div>
+
+        <section id="actividades" th:if="${!#lists.isEmpty(actividades)}">
             <div th:each="actividad : ${actividades}" class="actividad">
+
+                <span class="activity-status-tag booked-tag"
+                      th:if="${usuario != null and usuario.rol == 'cliente' and actividad.reservas != null and #lists.contains(actividad.reservas.![cliente.id], usuario.id)}">
+                    Inscrito
+                </span>
+
                 <img th:src="${actividad.imagenUrl}" class="imagen-actividad" alt="Imagen de actividad"
-                    onerror="this.src='/images/default.jpg'" />
+                     onerror="this.src='/Images/default.jpg'" />
+
                 <div class="card-body">
+                    <div class="activity-date-pill"
+                         th:text="${#temporals.format(actividad.fecha, 'EEEE dd MMMM yyyy - HH:mm')}">
+                        lunes 01 enero 2026 - 10:00
+                    </div>
+
                     <h5 class="card-title" th:text="${actividad.deporte}">Deporte</h5>
+
                     <p><strong>Ubicación:</strong> <span th:text="${actividad.ubicacion}">Ubicación</span></p>
-                    <p><strong>Fecha:</strong> <span
-                            th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</span></p>
+                    <p><strong>Dirección:</strong> <span th:text="${actividad.direccion}">Dirección</span></p>
+                    <p><strong>Fecha:</strong> <span th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</span></p>
                     <p><strong>Nivel:</strong> <span th:text="${actividad.nivel}">Nivel</span></p>
 
-                    <a class="btn-cancelada" th:href="@{'/actividad/' + ${actividad.id}}"
-                        th:if="${actividad.estado == 'Cancelada'}">Cancelada</a>
-                    <a class="btn" th:href="@{'/actividad/' + ${actividad.id}}"
-                        th:if="${actividad.estado == 'Disponible'}">Más detalles</a>
-                    <a class="btn-completada" th:href="@{'/actividad/' + ${actividad.id}}"
-                        th:if="${actividad.estado == 'Completa'}">Completa</a>
+                    <a class="btn-cancelada"
+                       th:href="@{'/actividad/' + ${actividad.id}}"
+                       th:if="${actividad.estado == 'Cancelada'}">
+                        Cancelada
+                    </a>
+
+                    <a class="btn"
+                       th:classappend="${usuario != null and usuario.rol == 'cliente' and actividad.reservas != null and #lists.contains(actividad.reservas.![cliente.id], usuario.id)} ? ' btn-inscrito' : ''"
+                       th:href="@{'/actividad/' + ${actividad.id}}"
+                       th:if="${actividad.estado == 'Disponible'}"
+                       th:text="${usuario != null and usuario.rol == 'cliente' and actividad.reservas != null and #lists.contains(actividad.reservas.![cliente.id], usuario.id)} ? 'Ya inscrito' : 'Más detalles'">
+                        Más detalles
+                    </a>
+
+                    <a class="btn-completada"
+                       th:href="@{'/actividad/' + ${actividad.id}}"
+                       th:if="${actividad.estado == 'Completa'}">
+                        Completa
+                    </a>
                 </div>
             </div>
         </section>
 
-        <h2>Mapa de actividades:</h2>
-        <div id="map"></div>
+        <div class="empty-state" th:if="${#lists.isEmpty(actividades)}">
+            <h3 th:text="${mensajeVacioTitulo != null ? mensajeVacioTitulo : 'No hay actividades para esos filtros'}">
+                No hay actividades para esos filtros
+            </h3>
+
+            <p th:text="${mensajeVacioTexto != null ? mensajeVacioTexto : 'Cambia el mes, selecciona otros días en el calendario o restablece los filtros para ver más opciones.'}">
+                Cambia el mes, selecciona otros días en el calendario o restablece los filtros para ver más opciones.
+            </p>
+
+            <a th:if="${currentPage != 'favoritos'}"
+               th:href="@{/actividad/actividades}"
+               class="boton">
+                Ver resultados
+            </a>
+
+            <a th:if="${currentPage == 'favoritos'}"
+               th:href="@{/actividad/favoritos}"
+               class="boton">
+                Ver favoritos
+            </a>
+        </div>
+
+        <h2 th:if="${!#lists.isEmpty(actividades)}">
+            <span th:if="${currentPage != 'favoritos'}">Mapa de actividades:</span>
+            <span th:if="${currentPage == 'favoritos'}">Mapa de actividades favoritas:</span>
+        </h2>
+
+        <div id="map" th:if="${!#lists.isEmpty(actividades)}"></div>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script th:inline="javascript">
-        var map = L.map('map').setView([40.4168, -3.7038], 6);
+        const mapElement = document.getElementById('map');
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors',
-            maxZoom: 18
-        }).addTo(map);
+        if (mapElement) {
+            const map = L.map('map', {
+                scrollWheelZoom: false
+            }).setView([40.4168, -3.7038], 6);
 
-        /*<![CDATA[*/
-        let actividades = /*[[${actividades}]]*/[];
-        /*]]>*/
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 18
+            }).addTo(map);
 
-        let bounds = [];
+            /*<![CDATA[*/
+            let actividades = /*[[${actividades}]]*/[];
+            /*]]>*/
 
-        actividades.forEach(act => {
-            if (act.latitud && act.longitud) {
-                let lat = parseFloat(act.latitud);
-                let lon = parseFloat(act.longitud);
-                bounds.push([lat, lon]);
+            let bounds = [];
 
-                let popupHtml = `
-                <strong>${act.deporte}</strong><br>
-                <em>${act.ubicacion}</em><br>
-                ${act.direccion}<br>
-                <strong>Fecha:</strong> ${act.fecha ? act.fecha.replace('T', ' ').substring(0, 16) : ''}<br>
-                <strong>Estado:</strong> ${act.estado}<br>
-                <a href="/actividad/${act.id}">Ver más</a>
-            `;
+            actividades.forEach(act => {
+                if (act.latitud && act.longitud) {
+                    let lat = parseFloat(act.latitud);
+                    let lon = parseFloat(act.longitud);
+                    bounds.push([lat, lon]);
 
-                L.marker([lat, lon]).addTo(map).bindPopup(popupHtml);
+                    let popupHtml = `
+                        <strong>${act.deporte}</strong><br>
+                        <em>${act.ubicacion}</em><br>
+                        ${act.direccion}<br>
+                        <strong>Fecha:</strong> ${act.fecha ? act.fecha.replace('T', ' ').substring(0, 16) : ''}<br>
+                        <strong>Estado:</strong> ${act.estado}<br>
+                        <a href="/actividad/${act.id}">Ver más</a>
+                    `;
+
+                    L.marker([lat, lon]).addTo(map).bindPopup(popupHtml);
+                }
+            });
+
+            if (bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [50, 50] });
             }
-        });
 
-        if (bounds.length > 0) {
-            map.fitBounds(bounds, { padding: [50, 50] });
+            setTimeout(function () {
+                map.invalidateSize();
+            }, 150);
+
+            window.addEventListener('resize', function () {
+                map.invalidateSize();
+            });
         }
     </script>
 
 </body>
-
 </html>

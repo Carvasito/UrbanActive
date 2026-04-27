@@ -168,6 +168,11 @@ public class MonitorController {
             return ResponseEntity.badRequest().body("El número máximo de participantes debe ser mayor que 0.");
         }
 
+        if (nuevaActividad.getPrecio() < 0) {
+            log.error("El precio no puede ser negativo.");
+            return ResponseEntity.badRequest().body("El precio no puede ser negativo.");
+        }
+
         if (nuevaActividad.getDireccion() == null || nuevaActividad.getDireccion().isEmpty()) {
             log.error("La dirección es obligatoria.");
             return ResponseEntity.badRequest().body("La dirección es obligatoria.");
@@ -180,7 +185,6 @@ public class MonitorController {
 
         nuevaActividad.setMonitor(monitor);
         nuevaActividad.setEstado("Disponible");
-        nuevaActividad.setPrecio(0);
 
         if (nuevaActividad.getDireccion() != null && !nuevaActividad.getDireccion().isEmpty()) {
             GeocodingService.Coordenadas coords = geocodingService.obtenerCoordenadas(nuevaActividad.getDireccion());

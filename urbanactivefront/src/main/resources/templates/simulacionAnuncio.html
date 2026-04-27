@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Anuncio simulado</title>
+    <link rel="stylesheet" href="/css/cssSimulacionAnuncio.css">
+    <link rel="icon" href="/Images/logo.png" type="image/png">
+</head>
+
+<body>
+
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main id="simulacion-page">
+        <section class="sim-hero">
+            <p class="eyebrow">Reserva con anuncio</p>
+            <h1>Actividad gratuita</h1>
+            <p class="subtitle">Para reservar esta actividad gratis, vamos a simular que ves un anuncio patrocinado.</p>
+        </section>
+
+        <div th:if="${error}" class="alert alert-danger">
+            <p th:text="${error}"></p>
+        </div>
+
+        <div th:if="${success}" class="alert alert-success">
+            <p th:text="${success}"></p>
+        </div>
+
+        <section class="sim-layout">
+            <article class="sim-card activity-card">
+                <h2>Actividad</h2>
+                <div class="sim-grid">
+                    <div class="sim-box">
+                        <span class="sim-label">Deporte</span>
+                        <span th:text="${actividad.deporte}">Fútbol</span>
+                    </div>
+                    <div class="sim-box">
+                        <span class="sim-label">Precio</span>
+                        <span>Gratis</span>
+                    </div>
+                    <div class="sim-box">
+                        <span class="sim-label">Ubicación</span>
+                        <span th:text="${actividad.ubicacion}">Madrid</span>
+                    </div>
+                    <div class="sim-box">
+                        <span class="sim-label">Fecha</span>
+                        <span th:text="${actividad.fecha != null ? #temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}">15/04/2026 19:00</span>
+                    </div>
+                </div>
+            </article>
+
+            <article class="sim-card ad-card" th:if="${!yaReservado}">
+                <div class="ad-top">
+                    <span class="ad-badge">Patrocinado</span>
+                    <h2>SportFuel Max</h2>
+                    <p>La bebida energética ficticia oficial de UrbanActive.</p>
+                </div>
+
+                <div class="ad-visual">
+                    <div class="ad-circle"></div>
+                    <div class="ad-copy">
+                        <h3>Rinde más. Entrena mejor.</h3>
+                        <p>Recuperación simulada, energía simulada, anuncio totalmente simulado.</p>
+                    </div>
+                </div>
+
+                <div class="ad-progress-box">
+                    <span class="sim-label">Tiempo de visualización</span>
+                    <div class="progress-track">
+                        <div id="adProgressBar" class="progress-bar"></div>
+                    </div>
+                    <p id="countdownText">Espera 5 segundos para desbloquear la reserva…</p>
+                </div>
+
+                <form th:action="@{/simulacion/anuncio/{actividadId}/confirmar(actividadId=${actividad.id})}" method="post">
+                    <button type="submit" id="confirmAdButton" disabled>He visto el anuncio y quiero reservar</button>
+                </form>
+            </article>
+
+            <article class="sim-card success-card" th:if="${yaReservado}">
+                <h2>Reserva completada</h2>
+                <p>Tu plaza ya ha quedado reservada correctamente para esta actividad.</p>
+
+                <div class="receipt-line">
+                    <span class="sim-label">Método</span>
+                    <span>Anuncio simulado</span>
+                </div>
+
+                <div class="receipt-line">
+                    <span class="sim-label">Importe</span>
+                    <span>0,00 €</span>
+                </div>
+
+                <a th:href="@{'/actividad/' + ${actividad.id}}" class="back-btn">Volver al detalle</a>
+            </article>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const progressBar = document.getElementById('adProgressBar');
+            const countdownText = document.getElementById('countdownText');
+            const confirmButton = document.getElementById('confirmAdButton');
+
+            if (!progressBar || !countdownText || !confirmButton) {
+                return;
+            }
+
+            let secondsLeft = 5;
+            let progress = 0;
+            const total = 5;
+
+            const timer = setInterval(function () {
+                secondsLeft--;
+                progress = ((total - secondsLeft) / total) * 100;
+                progressBar.style.width = progress + '%';
+
+                if (secondsLeft > 0) {
+                    countdownText.textContent = 'Espera ' + secondsLeft + ' segundo(s) para desbloquear la reserva…';
+                } else {
+                    countdownText.textContent = 'Anuncio completado. Ya puedes reservar.';
+                    confirmButton.disabled = false;
+                    clearInterval(timer);
+                }
+            }, 1000);
+        });
+    </script>
+
+</body>
+</html>

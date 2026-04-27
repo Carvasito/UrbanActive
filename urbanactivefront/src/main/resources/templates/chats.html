@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Chats</title>
+    <link rel="stylesheet" href="/css/cssChats.css">
+    <link rel="icon" href="/Images/logo.png" type="image/png">
+</head>
+
+<body>
+
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main id="contenidoChats">
+        <div class="chat-page-header">
+            <div>
+                <h1>Chats de actividades</h1>
+                <p>Un chat por actividad. Aquí podéis organizaros monitor y participantes.</p>
+            </div>
+        </div>
+
+        <div th:if="${error}" class="alert-danger" th:text="${error}">Error</div>
+        <div th:if="${success}" class="alert-success" th:text="${success}">Éxito</div>
+
+        <div class="chat-layout">
+            <aside class="chat-sidebar-card">
+                <div class="chat-sidebar-head">
+                    <h2>Mis chats</h2>
+                    <p>Se crea uno por cada actividad en la que participas o que monitorizas.</p>
+                </div>
+
+                <div th:if="${#lists.isEmpty(actividadesChat)}" class="chat-empty-box">
+                    <h3>No tienes chats todavía</h3>
+                    <p>Cuando te unas a una actividad, su chat aparecerá aquí automáticamente.</p>
+                </div>
+
+                <div th:if="${not #lists.isEmpty(actividadesChat)}" class="chat-room-list">
+                    <a th:each="actividad : ${actividadesChat}"
+                       th:href="@{/chats(actividadId=${actividad.id})}"
+                       class="chat-room-item"
+                       th:classappend="${actividadSeleccionada != null and actividadSeleccionada.id == actividad.id} ? ' active-room' : ''">
+
+                        <div class="chat-room-top">
+                            <span class="chat-room-sport" th:text="${actividad.deporte}">Running</span>
+                            <span class="chat-room-status" th:text="${actividad.estado}">Disponible</span>
+                        </div>
+
+                        <div class="chat-room-meta">
+                            <p th:text="${actividad.ubicacion}">Madrid</p>
+                            <p th:text="${actividad.fecha != null ? #temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}">
+                                15/04/2026 19:00
+                            </p>
+                        </div>
+                    </a>
+                </div>
+            </aside>
+
+            <section class="chat-main-card">
+                <div th:if="${actividadSeleccionada == null}" class="chat-empty-main">
+                    <h2>Selecciona un chat</h2>
+                    <p>Cuando tengas actividades asociadas, podrás hablar aquí con todos los participantes.</p>
+                </div>
+
+                <div th:if="${actividadSeleccionada != null}" class="chat-main-content">
+                    <div class="chat-header-card">
+                        <div class="chat-header-info">
+                            <h2 th:text="${actividadSeleccionada.deporte}">Running</h2>
+                            <p>
+                                <strong>Ubicación:</strong>
+                                <span th:text="${actividadSeleccionada.ubicacion}">Madrid</span>
+                                ·
+                                <strong>Fecha:</strong>
+                                <span th:text="${actividadSeleccionada.fecha != null ? #temporals.format(actividadSeleccionada.fecha, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}">15/04/2026 19:00</span>
+                            </p>
+                            <p>
+                                <strong>Dirección:</strong>
+                                <span th:text="${actividadSeleccionada.direccion}">Parque del Retiro</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="chat-participants-card">
+                        <h3>Participantes del chat</h3>
+                        <div class="participant-list">
+                            <span class="participant-chip participant-monitor"
+                                  th:if="${actividadSeleccionada.monitor != null}">
+                                Monitor:
+                                <span th:text="${actividadSeleccionada.monitor.nombre + ' ' + actividadSeleccionada.monitor.apellidos}">Monitor</span>
+                            </span>
+
+                            <span class="participant-chip"
+                                  th:each="reserva : ${actividadSeleccionada.reservas}"
+                                  th:text="${reserva.cliente.nombre + ' ' + reserva.cliente.apellidos}">
+                                Participante
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="chat-thread-card">
+                        <div id="chatMessageList" class="chat-message-list">
+                            <div th:if="${#lists.isEmpty(mensajesChat)}" class="chat-thread-empty">
+                                <h3>Aún no hay mensajes</h3>
+                                <p>Rompe el hielo y escribe el primero.</p>
+                            </div>
+
+                            <div th:each="mensaje : ${mensajesChat}"
+                                 class="message-row"
+                                 th:classappend="${usuario != null and mensaje.emisorId == usuario.id} ? ' own-message' : ' other-message'">
+
+                                <div class="message-bubble">
+                                    <div class="message-meta">
+                                        <span class="message-author" th:text="${mensaje.emisorNombre}">Usuario</span>
+                                        <span class="message-role" th:text="${mensaje.emisorRol}">cliente</span>
+                                        <span class="message-time"
+                                              th:text="${mensaje.fechaEnvio != null ? #temporals.format(mensaje.fechaEnvio, 'dd/MM/yyyy HH:mm') : ''}">
+                                            15/04/2026 12:00
+                                        </span>
+                                    </div>
+
+                                    <p class="message-text" th:text="${mensaje.contenido}">Mensaje</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <form th:if="${actividadSeleccionada != null}"
+                              th:action="@{/chats/{actividadId}/enviar(actividadId=${actividadSeleccionada.id})}"
+                              method="post"
+                              class="chat-send-form">
+
+                            <textarea name="contenido"
+                                      rows="3"
+                                      maxlength="2000"
+                                      placeholder="Escribe algo sobre la actividad: punto de encuentro, material, dudas, etc."
+                                      required></textarea>
+
+                            <button type="submit">Enviar mensaje</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const messageList = document.getElementById('chatMessageList');
+            if (messageList) {
+                messageList.scrollTop = messageList.scrollHeight;
+            }
+        });
+    </script>
+
+</body>
+
+</html>

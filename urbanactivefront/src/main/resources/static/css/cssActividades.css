@@ -9,11 +9,94 @@ body {
   gap: 24px;
 }
 
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
 h1 {
   margin: 0;
   font-size: clamp(2rem, 4vw, 2.5rem);
   font-weight: 800;
   color: var(--text);
+}
+
+.page-subtitle {
+  margin: 8px 0 0;
+  color: var(--muted);
+  max-width: 760px;
+}
+
+.results-badge {
+  min-width: 180px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.results-badge span {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.results-badge small {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.favorite-sports-panel {
+  padding: 24px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(56, 189, 248, 0.06));
+  border: 1px solid rgba(37, 99, 235, 0.12);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  gap: 16px;
+}
+
+.favorite-kicker {
+  margin: 0 0 6px;
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.favorite-sports-text h3 {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}
+
+.favorite-sports-text p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.favorite-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.favorite-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--primary);
+  font-weight: 800;
+  border: 1px solid rgba(37, 99, 235, 0.14);
 }
 
 .filtros-container {
@@ -24,26 +107,70 @@ h1 {
   box-shadow: var(--shadow-sm);
 }
 
+.filtros-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
 .filtros-container h2 {
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 1.1rem;
   font-weight: 800;
   color: var(--muted);
 }
 
-.filtros-box {
-  align-items: end;
+.filtros-container p {
+  margin: 8px 0 0;
+  color: var(--muted);
 }
 
-.filtros-box form {
+.selected-dates-info {
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--primary-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.selected-dates-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.selected-dates-count {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.filtros-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.filtros-formulario {
   width: 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 16px !important;
 }
 
-.filtros-box form > div {
+.filtros-formulario > div {
   flex: 1 1 190px;
+}
+
+.filtros-actions {
+  display: flex;
+  align-items: end;
 }
 
 .filtros-box .boton,
@@ -51,13 +178,48 @@ h1 {
   min-width: 160px;
 }
 
+.boton-secundario {
+  background: #ffffff;
+  color: var(--primary);
+  border: 1px solid rgba(37, 99, 235, 0.16);
+  box-shadow: none;
+}
+
+.selected-calendar-dates,
+.empty-state {
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+.selected-calendar-dates h3,
+.empty-state h3 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.selected-calendar-dates p,
+.empty-state p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.empty-state {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
 #actividades {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 24px;
 }
 
 .actividad {
+  position: relative;
   width: 100%;
   padding: 0;
   overflow: hidden;
@@ -73,6 +235,30 @@ h1 {
   box-shadow: var(--shadow-lg);
 }
 
+.activity-status-tag {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(10px);
+}
+
+.booked-tag {
+  background: rgba(22, 163, 74, 0.16);
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.20);
+  box-shadow: 0 10px 22px rgba(22, 163, 74, 0.18);
+}
+
 .imagen-actividad {
   width: 100%;
   height: 220px;
@@ -85,6 +271,19 @@ h1 {
   flex-direction: column;
   gap: 8px;
   padding: 22px;
+}
+
+.activity-date-pill {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-bottom: 4px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: capitalize;
 }
 
 .card-title {
@@ -127,6 +326,12 @@ h1 {
   color: var(--warning);
 }
 
+.btn.btn-inscrito {
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  color: #ffffff !important;
+  box-shadow: 0 12px 24px rgba(22, 163, 74, 0.22);
+}
+
 #map {
   min-height: 420px;
   border-radius: 28px;
@@ -138,5 +343,14 @@ h1 {
 @media (max-width: 960px) {
   body {
     padding: 20px;
+  }
+
+  .page-heading,
+  .filtros-header {
+    flex-direction: column;
+  }
+
+  .results-badge {
+    width: 100%;
   }
 }

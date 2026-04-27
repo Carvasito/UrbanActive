@@ -60,6 +60,10 @@
             <label>Máximo de participantes:</label>
             <input type="number" th:field="*{maxParticipantes}" min="1" required />
 
+            <label>Precio (€):</label>
+            <input type="number" th:field="*{precio}" min="0" step="0.01" required />
+            <small>Si el precio es 0, la reserva será con anuncio. Si es mayor que 0, será con pago simulado.</small>
+
             <label>Descripción:</label>
             <textarea th:field="*{descripcion}" placeholder="Escribe una breve descripción de la actividad"></textarea>
 
@@ -79,5 +83,4 @@
     </div>
 
 </body>
-
 </html>
