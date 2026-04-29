@@ -7,6 +7,84 @@
     <link rel="stylesheet" href="/css/cssActividades.css">
     <link rel="icon" href="/Images/logo.png" type="image/png">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        .searchable-select {
+            position: relative;
+            width: 100%;
+        }
+
+        .searchable-select-input {
+            width: 100%;
+            min-height: 52px;
+            padding: 0 44px 0 18px;
+            border-radius: 20px;
+            border: 1px solid #cfd8ea;
+            background: #fff;
+            font-size: 1rem;
+            color: #14213d;
+            outline: none;
+            transition: border-color .2s ease, box-shadow .2s ease;
+            box-sizing: border-box;
+        }
+
+        .searchable-select-input:focus {
+            border-color: #5b8def;
+            box-shadow: 0 0 0 4px rgba(91, 141, 239, 0.14);
+        }
+
+        .searchable-select-caret {
+            position: absolute;
+            top: 50%;
+            right: 16px;
+            transform: translateY(-50%);
+            pointer-events: none;
+            color: #557;
+            font-size: 0.95rem;
+        }
+
+        .searchable-select-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 1px solid #cfd8ea;
+            border-radius: 18px;
+            box-shadow: 0 18px 30px rgba(20, 33, 61, 0.10);
+            max-height: 240px;
+            overflow-y: auto;
+            z-index: 1200;
+            display: none;
+            padding: 8px;
+        }
+
+        .searchable-select.open .searchable-select-dropdown {
+            display: block;
+        }
+
+        .searchable-select-option {
+            padding: 12px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            color: #14213d;
+            transition: background .15s ease, color .15s ease;
+            user-select: none;
+        }
+
+        .searchable-select-option:hover,
+        .searchable-select-option.active {
+            background: rgba(47, 93, 224, 0.10);
+            color: #1f56d8;
+            font-weight: 700;
+        }
+
+        .searchable-select-empty {
+            padding: 12px 14px;
+            color: #7a8699;
+            font-style: italic;
+        }
+    </style>
 </head>
 
 <body>
@@ -87,13 +165,15 @@
                 <form th:if="${currentPage != 'favoritos'}"
                       th:action="@{/actividad/actividades}"
                       method="get"
-                      class="filtros-formulario">
+                      class="filtros-formulario"
+                      id="filtroActividadesForm">
 
                     <input type="hidden" name="fechas" th:value="${fechasSeleccionadasTexto}">
+                    <input type="hidden" name="deporte" id="deporteHidden" th:value="${deporte != null ? deporte : ''}">
 
                     <div>
                         <label for="horario">Horario:</label>
-                        <select id="horario" name="horario" onchange="this.form.submit()">
+                        <select id="horario" name="horario">
                             <option value="" th:selected="${horario == null || horario == ''}">Todo el día</option>
                             <option value="manana" th:selected="${horario == 'manana'}">Mañana · 08:00 - 12:00</option>
                             <option value="mediodia" th:selected="${horario == 'mediodia'}">Mediodía · 12:00 - 18:00</option>
@@ -103,7 +183,7 @@
 
                     <div>
                         <label for="ubicacion">Ubicación:</label>
-                        <select id="ubicacion" name="ubicacion" onchange="this.form.submit()">
+                        <select id="ubicacion" name="ubicacion">
                             <option value="" th:selected="${ubicacion == null || ubicacion == ''}">Todas las ubicaciones</option>
                             <option value="Madrid" th:selected="${ubicacion == 'Madrid'}">Madrid</option>
                             <option value="Barcelona" th:selected="${ubicacion == 'Barcelona'}">Barcelona</option>
@@ -115,35 +195,28 @@
                     </div>
 
                     <div>
-                        <label for="deporte">Tipo de actividad:</label>
-                        <select id="deporte" name="deporte" onchange="this.form.submit()">
-                            <option value="" th:selected="${deporte == null || deporte == ''}">Todos los deportes</option>
-                            <option value="Fútbol" th:selected="${deporte == 'Fútbol'}">Fútbol</option>
-                            <option value="Baloncesto" th:selected="${deporte == 'Baloncesto'}">Baloncesto</option>
-                            <option value="Tenis" th:selected="${deporte == 'Tenis'}">Tenis</option>
-                            <option value="Pádel" th:selected="${deporte == 'Pádel'}">Pádel</option>
-                            <option value="Natación" th:selected="${deporte == 'Natación'}">Natación</option>
-                            <option value="Ciclismo" th:selected="${deporte == 'Ciclismo'}">Ciclismo</option>
-                            <option value="Running" th:selected="${deporte == 'Running'}">Running</option>
-                            <option value="Trail running" th:selected="${deporte == 'Trail running'}">Trail running</option>
-                            <option value="Senderismo" th:selected="${deporte == 'Senderismo'}">Senderismo</option>
-                            <option value="Escalada" th:selected="${deporte == 'Escalada'}">Escalada</option>
-                            <option value="Yoga" th:selected="${deporte == 'Yoga'}">Yoga</option>
-                            <option value="Pilates" th:selected="${deporte == 'Pilates'}">Pilates</option>
-                            <option value="Crossfit" th:selected="${deporte == 'Crossfit'}">Crossfit</option>
-                            <option value="Fitness" th:selected="${deporte == 'Fitness'}">Fitness</option>
-                            <option value="Boxeo" th:selected="${deporte == 'Boxeo'}">Boxeo</option>
-                            <option value="Artes marciales" th:selected="${deporte == 'Artes marciales'}">Artes marciales</option>
-                            <option value="Voleibol" th:selected="${deporte == 'Voleibol'}">Voleibol</option>
-                            <option value="Balonmano" th:selected="${deporte == 'Balonmano'}">Balonmano</option>
-                            <option value="Patinaje" th:selected="${deporte == 'Patinaje'}">Patinaje</option>
-                            <option value="Surf" th:selected="${deporte == 'Surf'}">Surf</option>
-                        </select>
+                        <label for="deporteSearchInput">Tipo de actividad:</label>
+                        <div class="searchable-select" id="deporteSearchableSelect">
+                            <input type="text"
+                                   id="deporteSearchInput"
+                                   class="searchable-select-input"
+                                   placeholder="Buscar deporte..."
+                                   autocomplete="off"
+                                   th:value="${deporte != null ? deporte : 'Todos los deportes'}">
+                            <span class="searchable-select-caret">▼</span>
+
+                            <div class="searchable-select-dropdown" id="deporteDropdown">
+                                <div class="searchable-select-option"
+                                     data-value="">
+                                    Todos los deportes
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div>
                         <label for="nivel">Nivel:</label>
-                        <select id="nivel" name="nivel" onchange="this.form.submit()">
+                        <select id="nivel" name="nivel">
                             <option value="" th:selected="${nivel == null || nivel == ''}">Todos los niveles</option>
                             <option value="Principiante" th:selected="${nivel == 'Principiante'}">Principiante</option>
                             <option value="Intermedio" th:selected="${nivel == 'Intermedio'}">Intermedio</option>
@@ -165,7 +238,7 @@
 
                     <div>
                         <label for="horarioFav">Horario:</label>
-                        <select id="horarioFav" name="horario" onchange="this.form.submit()">
+                        <select id="horarioFav" name="horario">
                             <option value="" th:selected="${horario == null || horario == ''}">Todo el día</option>
                             <option value="manana" th:selected="${horario == 'manana'}">Mañana · 08:00 - 12:00</option>
                             <option value="mediodia" th:selected="${horario == 'mediodia'}">Mediodía · 12:00 - 18:00</option>
@@ -175,7 +248,7 @@
 
                     <div>
                         <label for="ubicacionFav">Ubicación:</label>
-                        <select id="ubicacionFav" name="ubicacion" onchange="this.form.submit()">
+                        <select id="ubicacionFav" name="ubicacion">
                             <option value="" th:selected="${ubicacion == null || ubicacion == ''}">Todas las ubicaciones</option>
                             <option value="Madrid" th:selected="${ubicacion == 'Madrid'}">Madrid</option>
                             <option value="Barcelona" th:selected="${ubicacion == 'Barcelona'}">Barcelona</option>
@@ -196,7 +269,7 @@
 
                     <div>
                         <label for="nivelFav">Nivel:</label>
-                        <select id="nivelFav" name="nivel" onchange="this.form.submit()">
+                        <select id="nivelFav" name="nivel">
                             <option value="" th:selected="${nivel == null || nivel == ''}">Todos los niveles</option>
                             <option value="Principiante" th:selected="${nivel == 'Principiante'}">Principiante</option>
                             <option value="Intermedio" th:selected="${nivel == 'Intermedio'}">Intermedio</option>
@@ -313,6 +386,163 @@
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async function () {
+            const searchableSelect = document.getElementById('deporteSearchableSelect');
+            const input = document.getElementById('deporteSearchInput');
+            const hidden = document.getElementById('deporteHidden');
+            const dropdown = document.getElementById('deporteDropdown');
+
+            if (searchableSelect && input && hidden && dropdown) {
+                const selectedValue = hidden.value || '';
+                let deportes = [];
+
+                function normalize(text) {
+                    return (text || '')
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '')
+                        .toLowerCase()
+                        .trim();
+                }
+
+                function openDropdown() {
+                    searchableSelect.classList.add('open');
+                }
+
+                function closeDropdown() {
+                    searchableSelect.classList.remove('open');
+                }
+
+                function setValue(value) {
+                    hidden.value = value || '';
+                    input.value = value || 'Todos los deportes';
+                    closeDropdown();
+                }
+
+                function buildOptions(list, query) {
+                    dropdown.innerHTML = '';
+
+                    const allOption = document.createElement('div');
+                    allOption.className = 'searchable-select-option' + ((hidden.value || '') === '' ? ' active' : '');
+                    allOption.dataset.value = '';
+                    allOption.textContent = 'Todos los deportes';
+                    allOption.addEventListener('click', function () {
+                        setValue('');
+                    });
+                    dropdown.appendChild(allOption);
+
+                    const filtrados = list.filter(function (deporte) {
+                        return normalize(deporte).includes(normalize(query));
+                    });
+
+                    if (filtrados.length === 0) {
+                        const empty = document.createElement('div');
+                        empty.className = 'searchable-select-empty';
+                        empty.textContent = 'No se encontraron deportes';
+                        dropdown.appendChild(empty);
+                        return;
+                    }
+
+                    filtrados.forEach(function (deporte) {
+                        const option = document.createElement('div');
+                        option.className = 'searchable-select-option' + (hidden.value === deporte ? ' active' : '');
+                        option.dataset.value = deporte;
+                        option.textContent = deporte;
+
+                        option.addEventListener('click', function () {
+                            setValue(deporte);
+                        });
+
+                        dropdown.appendChild(option);
+                    });
+                }
+
+                try {
+                    const response = await fetch('/deportes-catalogo');
+                    const data = await response.json();
+                    deportes = (data || [])
+                        .map(function (item) { return item && item.nombre ? item.nombre : ''; })
+                        .filter(Boolean)
+                        .sort(function (a, b) { return a.localeCompare(b, 'es'); });
+
+                    input.value = selectedValue || 'Todos los deportes';
+                    buildOptions(deportes, '');
+                } catch (e) {
+                    input.value = selectedValue || 'Todos los deportes';
+                    buildOptions([], '');
+                }
+
+                input.addEventListener('focus', function () {
+                    if (input.value === 'Todos los deportes') {
+                        input.value = '';
+                    }
+                    openDropdown();
+                    buildOptions(deportes, input.value);
+                });
+
+                input.addEventListener('click', function () {
+                    openDropdown();
+                    if (input.value === 'Todos los deportes') {
+                        input.value = '';
+                    }
+                    buildOptions(deportes, input.value);
+                });
+
+                input.addEventListener('input', function () {
+                    hidden.value = '';
+                    openDropdown();
+                    buildOptions(deportes, input.value);
+                });
+
+                input.addEventListener('blur', function () {
+                    setTimeout(function () {
+                        if (!hidden.value && normalize(input.value) === '') {
+                            input.value = 'Todos los deportes';
+                        } else if (!hidden.value && normalize(input.value) !== '') {
+                            const exacto = deportes.find(function (d) {
+                                return normalize(d) === normalize(input.value);
+                            });
+                            if (exacto) {
+                                hidden.value = exacto;
+                                input.value = exacto;
+                            } else {
+                                input.value = hidden.value || 'Todos los deportes';
+                            }
+                        }
+                        closeDropdown();
+                    }, 180);
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (!searchableSelect.contains(e.target)) {
+                        if (!hidden.value && normalize(input.value) === '') {
+                            input.value = 'Todos los deportes';
+                        }
+                        closeDropdown();
+                    }
+                });
+            }
+
+            const mapElement = document.getElementById('map');
+
+            if (mapElement) {
+                var map = L.map('map').setView([40.4168, -3.7038], 6);
+
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors',
+                    maxZoom: 18
+                }).addTo(map);
+
+                let actividades = [];
+                try {
+                    actividades = JSON.parse(mapElement.getAttribute('data-actividades') || '[]');
+                } catch (e) {
+                    actividades = [];
+                }
+            }
+        });
+    </script>
 
     <script th:inline="javascript">
         const mapElement = document.getElementById('map');

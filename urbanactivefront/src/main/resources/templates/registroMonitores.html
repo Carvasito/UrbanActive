@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="https://www.thymeleaf.org"
-    xmlns:sec="https://www.thymeleaf.org/thymeleaf-extras-springsecurity3">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="https://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8">
-    <title>Registro de Usuario</title>
+    <title>Registro de Monitor</title>
     <link rel="icon" href="/Images/logo.png" type="image/x-icon">
     <link rel="stylesheet" href="/css/registro.css">
+
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
 </head>
 
 <body>
@@ -15,6 +17,7 @@
         <div id="error-message" th:if="${error}" class="alert alert-danger">
             <p th:text="${error}"></p>
         </div>
+
         <form th:action="@{/registroMonitores}" th:object="${monitor}" method="post">
             <label>Nombre:</label>
             <input type="text" th:field="*{nombre}" placeholder="Introduce tu nombre" required />
@@ -45,11 +48,264 @@
             <label>Contraseña:</label>
             <input type="password" th:field="*{password}" placeholder="Introduce tu contraseña" required />
 
+            <div class="preferences-section"
+                 th:attr="data-current=${monitor.preferencias != null ? monitor.preferencias : ''}">
+                <label>Deportes / especialidades</label>
+                <p class="preferences-help">
+                    Selecciona las disciplinas que dominas. También puedes añadir una nueva si está bien escrita.
+                </p>
+
+                <div id="preferencesGrid" class="preferences-grid"></div>
+
+                <div class="custom-preference-box">
+                    <label for="nuevaPreferencia">Añadir otro deporte</label>
+                    <div class="custom-preference-row">
+                        <input type="text" id="nuevaPreferencia" placeholder="Ej. Rugby, Golf, Skate">
+                        <button type="button" id="addCustomPreferenceBtn" class="secondary-btn">Añadir</button>
+                    </div>
+                    <p id="customPreferenceError" class="empty-preferences-text"
+                       style="display:none;color:#b91c1c;">
+                        Texto inválido
+                    </p>
+                </div>
+
+                <div class="selected-preferences-box">
+                    <span class="selected-preferences-title">Especialidades seleccionadas</span>
+                    <div id="selectedPreferencesChips" class="preference-chip-list"></div>
+                    <p id="selectedPreferencesEmpty" class="empty-preferences-text">
+                        No has seleccionado deportes todavía.
+                    </p>
+                </div>
+
+                <input type="hidden" th:field="*{preferencias}" id="preferencias">
+            </div>
+
             <button type="submit">Registrarse</button>
         </form>
 
         <a class="back-link" th:href="@{/login}">⬅ Volver al login</a>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async function () {
+            const hiddenInput = document.getElementById('preferencias');
+            const chipContainer = document.getElementById('selectedPreferencesChips');
+            const emptyMessage = document.getElementById('selectedPreferencesEmpty');
+            const customInput = document.getElementById('nuevaPreferencia');
+            const addButton = document.getElementById('addCustomPreferenceBtn');
+            const grid = document.getElementById('preferencesGrid');
+            const customError = document.getElementById('customPreferenceError');
+
+            const csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || '';
+            const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content') || 'X-CSRF-TOKEN';
+
+            if (!hiddenInput || !chipContainer || !emptyMessage || !grid) {
+                return;
+            }
+
+            let catalogo = [];
+            let selected = parseValues(hiddenInput.value || '');
+
+            function normalize(text) {
+                return text
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .trim()
+                    .toLowerCase();
+            }
+
+            function formatValue(text) {
+                return text
+                    .trim()
+                    .replace(/\s+/g, ' ')
+                    .split(' ')
+                    .filter(Boolean)
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                    .join(' ');
+            }
+
+            function parseValues(raw) {
+                const values = raw
+                    .split(/[,\n;|]/)
+                    .map(v => v.trim())
+                    .filter(Boolean)
+                    .map(formatValue);
+
+                const uniques = [];
+                values.forEach(v => {
+                    if (!uniques.some(u => normalize(u) === normalize(v))) {
+                        uniques.push(v);
+                    }
+                });
+                return uniques;
+            }
+
+            function esNombreDeporteValido(texto) {
+                return /^[A-Za-zÁÉÍÓÚáéíóúÜüÑñÇç][A-Za-zÁÉÍÓÚáéíóúÜüÑñÇç\s\-]{1,38}[A-Za-zÁÉÍÓÚáéíóúÜüÑñÇç]$/.test(texto.trim());
+            }
+
+            function renderCatalogo() {
+                grid.innerHTML = '';
+
+                catalogo.forEach(function (deporte) {
+                    const label = document.createElement('label');
+                    label.className = 'preference-option';
+
+                    const input = document.createElement('input');
+                    input.type = 'checkbox';
+                    input.className = 'pref-checkbox';
+                    input.value = deporte;
+                    input.checked = selected.some(value => normalize(value) === normalize(deporte));
+
+                    input.addEventListener('change', function () {
+                        const value = formatValue(input.value);
+
+                        if (input.checked) {
+                            if (!selected.some(item => normalize(item) === normalize(value))) {
+                                selected.push(value);
+                            }
+                        } else {
+                            selected = selected.filter(item => normalize(item) !== normalize(value));
+                        }
+
+                        syncAll();
+                    });
+
+                    const span = document.createElement('span');
+                    span.textContent = deporte;
+
+                    label.appendChild(input);
+                    label.appendChild(span);
+                    grid.appendChild(label);
+                });
+            }
+
+            function renderChips() {
+                chipContainer.innerHTML = '';
+
+                selected.forEach(value => {
+                    const chip = document.createElement('span');
+                    chip.className = 'preference-chip';
+
+                    const text = document.createElement('span');
+                    text.textContent = value;
+
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'remove-chip-btn';
+                    removeBtn.textContent = '×';
+                    removeBtn.addEventListener('click', function () {
+                        selected = selected.filter(item => normalize(item) !== normalize(value));
+                        syncAll();
+                    });
+
+                    chip.appendChild(text);
+                    chip.appendChild(removeBtn);
+                    chipContainer.appendChild(chip);
+                });
+            }
+
+            function syncAll() {
+                hiddenInput.value = selected.join(', ');
+                renderChips();
+                renderCatalogo();
+                emptyMessage.style.display = selected.length === 0 ? 'block' : 'none';
+            }
+
+            async function cargarCatalogo() {
+                try {
+                    const response = await fetch('/deportes-catalogo');
+                    const data = await response.json();
+                    catalogo = (data || []).map(d => d.nombre).filter(Boolean);
+                    catalogo.sort((a, b) => a.localeCompare(b, 'es'));
+                    syncAll();
+                } catch (e) {
+                    catalogo = [];
+                    syncAll();
+                }
+            }
+
+            async function registrarNuevoDeporte(nombre) {
+                const headers = {
+                    'Content-Type': 'application/json'
+                };
+
+                if (csrfToken) {
+                    headers[csrfHeader] = csrfToken;
+                }
+
+                const response = await fetch('/deportes-catalogo/registrar', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({ nombre })
+                });
+
+                let data = {};
+                try {
+                    data = await response.json();
+                } catch (e) {
+                    data = {};
+                }
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'No se pudo registrar el deporte.');
+                }
+
+                return data.nombre;
+            }
+
+            if (addButton && customInput) {
+                addButton.addEventListener('click', async function () {
+                    const raw = customInput.value || '';
+                    const value = formatValue(raw);
+
+                    customError.style.display = 'none';
+                    customError.textContent = '';
+
+                    if (!value) {
+                        customInput.focus();
+                        return;
+                    }
+
+                    if (!esNombreDeporteValido(value)) {
+                        customError.textContent = 'Escribe un deporte válido, sin números ni símbolos raros.';
+                        customError.style.display = 'block';
+                        customInput.focus();
+                        return;
+                    }
+
+                    try {
+                        const nombreRegistrado = await registrarNuevoDeporte(value);
+
+                        if (!catalogo.some(item => normalize(item) === normalize(nombreRegistrado))) {
+                            catalogo.push(nombreRegistrado);
+                            catalogo.sort((a, b) => a.localeCompare(b, 'es'));
+                        }
+
+                        if (!selected.some(item => normalize(item) === normalize(nombreRegistrado))) {
+                            selected.push(nombreRegistrado);
+                        }
+
+                        customInput.value = '';
+                        syncAll();
+                        customInput.focus();
+                    } catch (e) {
+                        customError.textContent = e.message || 'No se pudo registrar el deporte.';
+                        customError.style.display = 'block';
+                    }
+                });
+
+                customInput.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addButton.click();
+                    }
+                });
+            }
+
+            await cargarCatalogo();
+        });
+    </script>
 </body>
 
 </html>

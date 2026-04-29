@@ -1,25 +1,18 @@
 package com.alvarocarvajal.urbanactivefront.Model;
 
-import java.util.List;
-
 public class Monitor extends Usuario {
 
-    private List<Actividad> actividades; // Lista de actividades que el monitor ha creado
+    private String preferencias;
 
     public Monitor() {
-        super();
+        setRol("monitor");
     }
 
-    public List<Actividad> getActividades() {
-        return actividades;
+    public String getPreferencias() {
+        return preferencias;
     }
 
-    public void setActividades(List<Actividad> actividades) {
-        this.actividades = actividades;
-    }
-
-    @Override
-    public String toString() {
-        return "Monitor [actividades=" + actividades + "]";
+    public void setPreferencias(String preferencias) {
+        this.preferencias = preferencias;
     }
 }

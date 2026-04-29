@@ -16,8 +16,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.alvarocarvajal.urbanactiveback.Model.Cliente;
+import com.alvarocarvajal.urbanactiveback.Model.Monitor;
 import com.alvarocarvajal.urbanactiveback.Model.Usuario;
 import com.alvarocarvajal.urbanactiveback.Repository.UsuarioRepository;
+import com.alvarocarvajal.urbanactiveback.Service.DeporteCatalogoService;
 
 @CrossOrigin
 @RestController
@@ -27,9 +29,11 @@ public class PerfilController {
     private static final Logger log = LoggerFactory.getLogger(PerfilController.class);
 
     private final UsuarioRepository usuarioRepository;
+    private final DeporteCatalogoService deporteCatalogoService;
 
-    public PerfilController(UsuarioRepository usuarioRepository) {
+    public PerfilController(UsuarioRepository usuarioRepository, DeporteCatalogoService deporteCatalogoService) {
         this.usuarioRepository = usuarioRepository;
+        this.deporteCatalogoService = deporteCatalogoService;
     }
 
     @GetMapping("/{id}")
@@ -109,7 +113,17 @@ public class PerfilController {
             if (preferenciasLimpias.length() > 300) {
                 return ResponseEntity.badRequest().body("Has introducido demasiados deportes favoritos.");
             }
+            registrarPreferenciasEnCatalogo(preferenciasLimpias);
             cliente.setPreferencias(preferenciasLimpias.isBlank() ? null : preferenciasLimpias);
+        }
+
+        if (usuario instanceof Monitor monitor) {
+            String preferenciasLimpias = limpiarPreferencias(preferencias);
+            if (preferenciasLimpias.length() > 300) {
+                return ResponseEntity.badRequest().body("Has introducido demasiadas especialidades.");
+            }
+            registrarPreferenciasEnCatalogo(preferenciasLimpias);
+            monitor.setPreferencias(preferenciasLimpias.isBlank() ? null : preferenciasLimpias);
         }
 
         usuarioRepository.save(usuario);
@@ -138,6 +152,19 @@ public class PerfilController {
         }
 
         return String.join(", ", valoresUnicos.values());
+    }
+
+    private void registrarPreferenciasEnCatalogo(String preferenciasLimpias) {
+        if (preferenciasLimpias == null || preferenciasLimpias.isBlank()) {
+            return;
+        }
+
+        for (String deporte : preferenciasLimpias.split("[,;|\\n]")) {
+            String limpio = deporte == null ? "" : deporte.trim();
+            if (!limpio.isBlank()) {
+                deporteCatalogoService.registrarSiNoExiste(limpio);
+            }
+        }
     }
 
     private String normalizarTexto(String texto) {

@@ -206,7 +206,7 @@
                         <div id="chat-entry-card"
                              class="chat-entry-card"
                              th:if="${usuario != null and ((usuario.rol == 'cliente' and reservado) or (usuario.rol == 'monitor' and actividad.monitor != null and actividad.monitor.id == usuario.id))}"
-                             th:attr="data-actividad-id=${actividad.id},data-usuario-id=${usuario != null ? usuario.id : 0}">
+                             th:attr="data-actividad-id=${actividad.id},data-usuario-id=${usuario != null ? usuario.id : 0},data-usuario-rol=${usuario != null ? usuario.rol : ''}">
                             <h3>Chat de la actividad</h3>
                             <p>
                                 Puedes acceder al chat público de esta actividad desde aquí.
@@ -214,7 +214,7 @@
 
                             <button type="button"
                                     class="action-btn chat-btn"
-                                    th:onclick="|confirmarEntradaChat(${actividad.id}, ${usuario != null ? usuario.id : 0})|">
+                                    th:onclick="|confirmarEntradaChat(${actividad.id}, ${usuario != null ? usuario.id : 0}, '${usuario != null ? usuario.rol : ''}')|">
                                 Ir al chat de la actividad
                             </button>
                         </div>
@@ -332,7 +332,17 @@
             localStorage.setItem(getJoinedChatKey(usuarioId), JSON.stringify(ids));
         }
 
-        function confirmarEntradaChat(actividadId, usuarioId) {
+        function confirmarEntradaChat(actividadId, usuarioId, usuarioRol) {
+            if (usuarioRol === 'monitor') {
+                const joinedChats = readJoinedChats(usuarioId);
+                if (!joinedChats.includes(actividadId)) {
+                    joinedChats.push(actividadId);
+                    saveJoinedChats(usuarioId, joinedChats);
+                }
+                window.location.href = '/chats?actividadId=' + actividadId;
+                return;
+            }
+
             const aceptar = confirm(
                 'Vas a entrar en un chat público de actividad. Para participar, tu nombre visible debe mostrarse dentro del chat al resto de participantes. Si aceptas, entrarás al chat. Si no aceptas, no se abrirá.'
             );

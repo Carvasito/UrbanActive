@@ -24,6 +24,7 @@ import com.alvarocarvajal.urbanactiveback.Model.Cliente;
 import com.alvarocarvajal.urbanactiveback.Model.Reserva;
 import com.alvarocarvajal.urbanactiveback.Repository.ClienteRepository;
 import com.alvarocarvajal.urbanactiveback.Repository.UsuarioRepository;
+import com.alvarocarvajal.urbanactiveback.Service.DeporteCatalogoService;
 
 @CrossOrigin
 @RestController
@@ -33,14 +34,18 @@ public class ClienteController {
     private final ClienteRepository clienteRepository;
     private final UsuarioRepository usuarioRepository;
     private final GeocodingService geocodingService;
+    private final DeporteCatalogoService deporteCatalogoService;
 
     public static final Logger log = LoggerFactory.getLogger(ClienteController.class);
 
-    public ClienteController(ClienteRepository clienteRepository, UsuarioRepository usuarioRepository,
-            GeocodingService geocodingService) {
+    public ClienteController(ClienteRepository clienteRepository,
+                             UsuarioRepository usuarioRepository,
+                             GeocodingService geocodingService,
+                             DeporteCatalogoService deporteCatalogoService) {
         this.geocodingService = geocodingService;
         this.usuarioRepository = usuarioRepository;
         this.clienteRepository = clienteRepository;
+        this.deporteCatalogoService = deporteCatalogoService;
     }
 
     @GetMapping
@@ -114,6 +119,7 @@ public class ClienteController {
         if (preferenciasLimpias.length() > 300) {
             return ResponseEntity.badRequest().body("Has introducido demasiados deportes favoritos.");
         }
+        registrarPreferenciasEnCatalogo(preferenciasLimpias);
         newcliente.setPreferencias(preferenciasLimpias.isBlank() ? null : preferenciasLimpias);
 
         if (newcliente.getDireccion() != null && !newcliente.getDireccion().isEmpty()) {
@@ -184,6 +190,19 @@ public class ClienteController {
         }
 
         return String.join(", ", valoresUnicos.values());
+    }
+
+    private void registrarPreferenciasEnCatalogo(String preferenciasLimpias) {
+        if (preferenciasLimpias == null || preferenciasLimpias.isBlank()) {
+            return;
+        }
+
+        for (String deporte : preferenciasLimpias.split("[,;|\\n]")) {
+            String limpio = deporte == null ? "" : deporte.trim();
+            if (!limpio.isBlank()) {
+                deporteCatalogoService.registrarSiNoExiste(limpio);
+            }
+        }
     }
 
     private String normalizarTexto(String texto) {
