@@ -92,11 +92,12 @@
                     <input type="hidden" name="fechas" th:value="${fechasSeleccionadasTexto}">
 
                     <div>
-                        <label for="mostrar">Fecha general:</label>
-                        <select id="mostrar" name="mostrar" onchange="this.form.submit()">
-                            <option value="todas" th:selected="${mostrar == 'todas' || mostrar == null}">Todas</option>
-                            <option value="futuras" th:selected="${mostrar == 'futuras'}">Próximas actividades</option>
-                            <option value="pasadas" th:selected="${mostrar == 'pasadas'}">Actividades pasadas</option>
+                        <label for="horario">Horario:</label>
+                        <select id="horario" name="horario" onchange="this.form.submit()">
+                            <option value="" th:selected="${horario == null || horario == ''}">Todo el día</option>
+                            <option value="manana" th:selected="${horario == 'manana'}">Mañana · 08:00 - 12:00</option>
+                            <option value="mediodia" th:selected="${horario == 'mediodia'}">Mediodía · 12:00 - 18:00</option>
+                            <option value="tarde" th:selected="${horario == 'tarde'}">Tarde · 18:00 - 22:00</option>
                         </select>
                     </div>
 
@@ -120,9 +121,23 @@
                             <option value="Fútbol" th:selected="${deporte == 'Fútbol'}">Fútbol</option>
                             <option value="Baloncesto" th:selected="${deporte == 'Baloncesto'}">Baloncesto</option>
                             <option value="Tenis" th:selected="${deporte == 'Tenis'}">Tenis</option>
+                            <option value="Pádel" th:selected="${deporte == 'Pádel'}">Pádel</option>
                             <option value="Natación" th:selected="${deporte == 'Natación'}">Natación</option>
                             <option value="Ciclismo" th:selected="${deporte == 'Ciclismo'}">Ciclismo</option>
                             <option value="Running" th:selected="${deporte == 'Running'}">Running</option>
+                            <option value="Trail running" th:selected="${deporte == 'Trail running'}">Trail running</option>
+                            <option value="Senderismo" th:selected="${deporte == 'Senderismo'}">Senderismo</option>
+                            <option value="Escalada" th:selected="${deporte == 'Escalada'}">Escalada</option>
+                            <option value="Yoga" th:selected="${deporte == 'Yoga'}">Yoga</option>
+                            <option value="Pilates" th:selected="${deporte == 'Pilates'}">Pilates</option>
+                            <option value="Crossfit" th:selected="${deporte == 'Crossfit'}">Crossfit</option>
+                            <option value="Fitness" th:selected="${deporte == 'Fitness'}">Fitness</option>
+                            <option value="Boxeo" th:selected="${deporte == 'Boxeo'}">Boxeo</option>
+                            <option value="Artes marciales" th:selected="${deporte == 'Artes marciales'}">Artes marciales</option>
+                            <option value="Voleibol" th:selected="${deporte == 'Voleibol'}">Voleibol</option>
+                            <option value="Balonmano" th:selected="${deporte == 'Balonmano'}">Balonmano</option>
+                            <option value="Patinaje" th:selected="${deporte == 'Patinaje'}">Patinaje</option>
+                            <option value="Surf" th:selected="${deporte == 'Surf'}">Surf</option>
                         </select>
                     </div>
 
@@ -149,11 +164,12 @@
                     <input type="hidden" name="fechas" th:value="${fechasSeleccionadasTexto}">
 
                     <div>
-                        <label for="mostrarFav">Fecha general:</label>
-                        <select id="mostrarFav" name="mostrar" onchange="this.form.submit()">
-                            <option value="todas" th:selected="${mostrar == 'todas' || mostrar == null}">Todas</option>
-                            <option value="futuras" th:selected="${mostrar == 'futuras'}">Próximas actividades</option>
-                            <option value="pasadas" th:selected="${mostrar == 'pasadas'}">Actividades pasadas</option>
+                        <label for="horarioFav">Horario:</label>
+                        <select id="horarioFav" name="horario" onchange="this.form.submit()">
+                            <option value="" th:selected="${horario == null || horario == ''}">Todo el día</option>
+                            <option value="manana" th:selected="${horario == 'manana'}">Mañana · 08:00 - 12:00</option>
+                            <option value="mediodia" th:selected="${horario == 'mediodia'}">Mediodía · 12:00 - 18:00</option>
+                            <option value="tarde" th:selected="${horario == 'tarde'}">Tarde · 18:00 - 22:00</option>
                         </select>
                     </div>
 
@@ -288,12 +304,12 @@
             </a>
         </div>
 
-        <h2 th:if="${!#lists.isEmpty(actividades)}">
+        <h2 th:if="${not #lists.isEmpty(actividades)}">
             <span th:if="${currentPage != 'favoritos'}">Mapa de actividades:</span>
             <span th:if="${currentPage == 'favoritos'}">Mapa de actividades favoritas:</span>
         </h2>
 
-        <div id="map" th:if="${!#lists.isEmpty(actividades)}"></div>
+        <div id="map" th:if="${not #lists.isEmpty(actividades)}"></div>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -302,9 +318,7 @@
         const mapElement = document.getElementById('map');
 
         if (mapElement) {
-            const map = L.map('map', {
-                scrollWheelZoom: false
-            }).setView([40.4168, -3.7038], 6);
+            var map = L.map('map').setView([40.4168, -3.7038], 6);
 
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap contributors',
@@ -324,13 +338,13 @@
                     bounds.push([lat, lon]);
 
                     let popupHtml = `
-                        <strong>${act.deporte}</strong><br>
-                        <em>${act.ubicacion}</em><br>
-                        ${act.direccion}<br>
-                        <strong>Fecha:</strong> ${act.fecha ? act.fecha.replace('T', ' ').substring(0, 16) : ''}<br>
-                        <strong>Estado:</strong> ${act.estado}<br>
-                        <a href="/actividad/${act.id}">Ver más</a>
-                    `;
+                    <strong>${act.deporte}</strong><br>
+                    <em>${act.ubicacion}</em><br>
+                    ${act.direccion}<br>
+                    <strong>Fecha:</strong> ${act.fecha ? act.fecha.replace('T', ' ').substring(0, 16) : ''}<br>
+                    <strong>Estado:</strong> ${act.estado}<br>
+                    <a href="/actividad/${act.id}">Ver más</a>
+                `;
 
                     L.marker([lat, lon]).addTo(map).bindPopup(popupHtml);
                 }
@@ -339,14 +353,6 @@
             if (bounds.length > 0) {
                 map.fitBounds(bounds, { padding: [50, 50] });
             }
-
-            setTimeout(function () {
-                map.invalidateSize();
-            }, 150);
-
-            window.addEventListener('resize', function () {
-                map.invalidateSize();
-            });
         }
     </script>
 

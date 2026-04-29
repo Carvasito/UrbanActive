@@ -12,7 +12,12 @@
 
     <div th:replace="~{fragments/sidebar :: sidebar}"></div>
 
-    <main id="contenidoChats">
+    <main id="contenidoChats"
+          th:attr="data-usuario-id=${usuario != null ? usuario.id : 0},
+                   data-usuario-nombre=${usuario != null ? usuario.nombre : ''},
+                   data-usuario-apellidos=${usuario != null ? usuario.apellidos : ''},
+                   data-usuario-username=${usuario != null ? usuario.username : ''},
+                   data-actividad-seleccionada-id=${actividadSeleccionada != null ? actividadSeleccionada.id : 0}">
         <div class="chat-page-header">
             <div>
                 <h1>Chats de actividades</h1>
@@ -27,32 +32,53 @@
             <aside class="chat-sidebar-card">
                 <div class="chat-sidebar-head">
                     <h2>Mis chats</h2>
-                    <p>Se crea uno por cada actividad en la que participas o que monitorizas.</p>
+                    <p>Los próximos aparecen arriba y los finalizados abajo.</p>
                 </div>
 
                 <div th:if="${#lists.isEmpty(actividadesChat)}" class="chat-empty-box">
                     <h3>No tienes chats todavía</h3>
-                    <p>Cuando te unas a una actividad, su chat aparecerá aquí automáticamente.</p>
+                    <p>Cuando entres al chat de una actividad, aparecerá aquí.</p>
                 </div>
 
-                <div th:if="${not #lists.isEmpty(actividadesChat)}" class="chat-room-list">
-                    <a th:each="actividad : ${actividadesChat}"
-                       th:href="@{/chats(actividadId=${actividad.id})}"
-                       class="chat-room-item"
-                       th:classappend="${actividadSeleccionada != null and actividadSeleccionada.id == actividad.id} ? ' active-room' : ''">
+                <div th:if="${not #lists.isEmpty(actividadesChat)}" class="chat-room-list" id="chatRoomList">
+                    <div th:each="actividad : ${actividadesChat}"
+                         class="chat-room-wrapper"
+                         th:attr="data-actividad-id=${actividad.id},
+                                  data-fecha=${actividad.fecha != null ? #temporals.format(actividad.fecha, 'yyyy-MM-dd''T''HH:mm:ss') : ''}">
 
-                        <div class="chat-room-top">
-                            <span class="chat-room-sport" th:text="${actividad.deporte}">Running</span>
-                            <span class="chat-room-status" th:text="${actividad.estado}">Disponible</span>
-                        </div>
+                        <a th:href="@{/chats(actividadId=${actividad.id})}"
+                           class="chat-room-item"
+                           th:classappend="${actividadSeleccionada != null and actividadSeleccionada.id == actividad.id} ? ' active-room' : ''">
 
-                        <div class="chat-room-meta">
-                            <p th:text="${actividad.ubicacion}">Madrid</p>
-                            <p th:text="${actividad.fecha != null ? #temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}">
-                                15/04/2026 19:00
-                            </p>
-                        </div>
-                    </a>
+                            <button type="button"
+                                    class="delete-chat-btn"
+                                    title="Quitar de mi lista"
+                                    th:onclick="|event.preventDefault(); event.stopPropagation(); confirmarBorradoChat(${actividad.id});|">
+                                ×
+                            </button>
+
+                            <div class="chat-room-top">
+                                <span class="chat-room-sport" th:text="${actividad.deporte}">Running</span>
+
+                                <div class="chat-room-badges">
+                                    <span class="chat-room-status"
+                                          th:text="${actividad.estado}">Disponible</span>
+
+                                    <span class="chat-room-finished-badge"
+                                          th:if="${actividad.fecha != null and actividad.fecha.isBefore(T(java.time.LocalDateTime).now())}">
+                                        Finalizado
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="chat-room-meta">
+                                <p th:text="${actividad.ubicacion}">Madrid</p>
+                                <p th:text="${actividad.fecha != null ? #temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}">
+                                    15/04/2026 19:00
+                                </p>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </aside>
 
@@ -91,8 +117,18 @@
 
                             <span class="participant-chip"
                                   th:each="reserva : ${actividadSeleccionada.reservas}"
-                                  th:text="${reserva.cliente.nombre + ' ' + reserva.cliente.apellidos}">
-                                Participante
+                                  th:attr="data-participante-id=${reserva.cliente != null ? reserva.cliente.id : 0}">
+
+                                <span th:if="${reserva.cliente == null}">Usuario</span>
+
+                                <span th:if="${reserva.cliente != null and reserva.cliente.ocultarNombreReal != null and reserva.cliente.ocultarNombreReal}">
+                                    Usuario
+                                </span>
+
+                                <span th:if="${reserva.cliente != null and (reserva.cliente.ocultarNombreReal == null or !reserva.cliente.ocultarNombreReal)}"
+                                      th:text="${reserva.cliente.nombre + ' ' + reserva.cliente.apellidos}">
+                                    Nombre Apellidos
+                                </span>
                             </span>
                         </div>
                     </div>
@@ -110,7 +146,11 @@
 
                                 <div class="message-bubble">
                                     <div class="message-meta">
-                                        <span class="message-author" th:text="${mensaje.emisorNombre}">Usuario</span>
+                                        <span class="message-author"
+                                              th:attr="data-message-author-id=${mensaje.emisorId}"
+                                              th:text="${mensaje.emisorNombre}">
+                                            Usuario
+                                        </span>
                                         <span class="message-role" th:text="${mensaje.emisorRol}">cliente</span>
                                         <span class="message-time"
                                               th:text="${mensaje.fechaEnvio != null ? #temporals.format(mensaje.fechaEnvio, 'dd/MM/yyyy HH:mm') : ''}">
@@ -143,7 +183,146 @@
     </main>
 
     <script>
+        function getDeletedChatKey(usuarioId) {
+            return 'urbanactive_deleted_chats_user_' + usuarioId;
+        }
+
+        function getJoinedChatKey(usuarioId) {
+            return 'urbanactive_joined_chats_user_' + usuarioId;
+        }
+
+        function readDeletedChats(usuarioId) {
+            try {
+                return JSON.parse(localStorage.getItem(getDeletedChatKey(usuarioId)) || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function readJoinedChats(usuarioId) {
+            try {
+                return JSON.parse(localStorage.getItem(getJoinedChatKey(usuarioId)) || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveDeletedChats(usuarioId, ids) {
+            localStorage.setItem(getDeletedChatKey(usuarioId), JSON.stringify(ids));
+        }
+
+        function saveJoinedChats(usuarioId, ids) {
+            localStorage.setItem(getJoinedChatKey(usuarioId), JSON.stringify(ids));
+        }
+
+        function confirmarBorradoChat(actividadId) {
+            const ok = confirm('¿Seguro que quieres quitar este chat de tu lista? Podrás volver a entrar desde el detalle de la actividad.');
+            if (!ok) {
+                return;
+            }
+            borrarChatDeLista(actividadId);
+        }
+
+        function borrarChatDeLista(actividadId) {
+            const root = document.getElementById('contenidoChats');
+            const usuarioId = Number(root.dataset.usuarioId || 0);
+
+            const actualesBorrados = readDeletedChats(usuarioId);
+            if (!actualesBorrados.includes(actividadId)) {
+                actualesBorrados.push(actividadId);
+                saveDeletedChats(usuarioId, actualesBorrados);
+            }
+
+            const actualesEntrados = readJoinedChats(usuarioId).filter(id => id !== actividadId);
+            saveJoinedChats(usuarioId, actualesEntrados);
+
+            const card = document.querySelector('.chat-room-wrapper[data-actividad-id="' + actividadId + '"]');
+            if (card) {
+                card.remove();
+            }
+
+            const actividadSeleccionada = new URLSearchParams(window.location.search).get('actividadId');
+            if (actividadSeleccionada && Number(actividadSeleccionada) === actividadId) {
+                window.location.href = '/chats';
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
+            const root = document.getElementById('contenidoChats');
+            const usuarioId = Number(root.dataset.usuarioId || 0);
+            const usuarioNombre = (root.dataset.usuarioNombre || '').trim();
+            const usuarioApellidos = (root.dataset.usuarioApellidos || '').trim();
+            const usuarioUsername = (root.dataset.usuarioUsername || '').trim();
+            const actividadSeleccionadaId = Number(root.dataset.actividadSeleccionadaId || 0);
+
+            const nombreCompleto = [usuarioNombre, usuarioApellidos].filter(Boolean).join(' ').trim() || usuarioUsername || 'Usuario';
+
+            const deletedChats = readDeletedChats(usuarioId);
+            const joinedChats = readJoinedChats(usuarioId);
+            const requestedActividadId = Number(new URLSearchParams(window.location.search).get('actividadId') || 0);
+
+            const roomWrappers = Array.from(document.querySelectorAll('.chat-room-wrapper'));
+
+            roomWrappers.forEach(function (wrapper) {
+                const actividadId = Number(wrapper.dataset.actividadId || 0);
+                if (deletedChats.includes(actividadId)) {
+                    wrapper.remove();
+                }
+            });
+
+            if (requestedActividadId > 0 && actividadSeleccionadaId > 0 && !joinedChats.includes(actividadSeleccionadaId)) {
+                alert('No puedes acceder al chat sin aceptar previamente que tu nombre sea visible dentro del mismo.');
+                window.location.href = '/actividad/' + actividadSeleccionadaId;
+                return;
+            }
+
+            if (actividadSeleccionadaId > 0 && joinedChats.includes(actividadSeleccionadaId)) {
+                document.querySelectorAll('[data-participante-id="' + usuarioId + '"]').forEach(function (el) {
+                    el.textContent = nombreCompleto;
+                });
+
+                document.querySelectorAll('[data-message-author-id="' + usuarioId + '"]').forEach(function (el) {
+                    el.textContent = nombreCompleto;
+                });
+            }
+
+            const visibles = Array.from(document.querySelectorAll('.chat-room-wrapper'));
+            const now = new Date();
+
+            visibles.forEach(function (wrapper) {
+                const fechaTexto = wrapper.dataset.fecha;
+                const fecha = fechaTexto ? new Date(fechaTexto) : null;
+                const isFinished = fecha && !isNaN(fecha.getTime()) && fecha.getTime() < now.getTime();
+
+                wrapper.dataset.finished = isFinished ? 'true' : 'false';
+
+                const item = wrapper.querySelector('.chat-room-item');
+                if (item && isFinished) {
+                    item.classList.add('finished-room');
+                }
+            });
+
+            visibles.sort(function (a, b) {
+                const aFinished = a.dataset.finished === 'true';
+                const bFinished = b.dataset.finished === 'true';
+
+                if (aFinished !== bFinished) {
+                    return aFinished ? 1 : -1;
+                }
+
+                const aDate = a.dataset.fecha ? new Date(a.dataset.fecha).getTime() : Number.MAX_SAFE_INTEGER;
+                const bDate = b.dataset.fecha ? new Date(b.dataset.fecha).getTime() : Number.MAX_SAFE_INTEGER;
+
+                return aDate - bDate;
+            });
+
+            const list = document.getElementById('chatRoomList');
+            if (list) {
+                visibles.forEach(function (wrapper) {
+                    list.appendChild(wrapper);
+                });
+            }
+
             const messageList = document.getElementById('chatMessageList');
             if (messageList) {
                 messageList.scrollTop = messageList.scrollHeight;
@@ -152,5 +331,4 @@
     </script>
 
 </body>
-
 </html>

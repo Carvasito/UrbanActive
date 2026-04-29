@@ -1,5 +1,6 @@
 package com.alvarocarvajal.urbanactivefront.Controller;
 
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.logging.Logger;
@@ -11,7 +12,10 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
@@ -23,8 +27,7 @@ import com.alvarocarvajal.urbanactivefront.Model.Usuario;
 public class ChatController {
 
     private static final Logger logger = Logger.getLogger(ChatController.class.getName());
-
-    public static final String VISTA_CHATS = "chats";
+    private static final String VISTA_CHATS = "chats";
 
     private final RestTemplate restTemplate = new RestTemplate();
     private final String usuarioServiceURL;
@@ -86,26 +89,27 @@ public class ChatController {
         }
 
         List<Actividad> actividadesChat = obtenerActividadesChat(usuario.getId());
-
         if (actividadesChat == null) {
             actividadesChat = List.of();
         }
 
+        LocalDateTime haceSieteDias = LocalDateTime.now().minusDays(7);
+
         actividadesChat = actividadesChat.stream()
+                .filter(a -> a != null)
+                .filter(a -> a.getId() != null)
+                .filter(a -> a.getFecha() != null)
+                .filter(a -> !a.getFecha().isBefore(haceSieteDias))
                 .sorted(Comparator.comparing(Actividad::getFecha, Comparator.nullsLast(Comparator.naturalOrder())))
-                .toList();
+                .collect(Collectors.toList());
 
         Long actividadSeleccionadaId = null;
 
         if (!actividadesChat.isEmpty()) {
             boolean existeSeleccion = actividadId != null
-                    && actividadesChat.stream().anyMatch(a -> a.getId() != null && a.getId().equals(actividadId));
+                    && actividadesChat.stream().anyMatch(a -> a.getId().equals(actividadId));
 
-            if (existeSeleccion) {
-                actividadSeleccionadaId = actividadId;
-            } else {
-                actividadSeleccionadaId = actividadesChat.get(0).getId();
-            }
+            actividadSeleccionadaId = existeSeleccion ? actividadId : actividadesChat.get(0).getId();
         }
 
         Actividad actividadSeleccionada = null;
@@ -119,19 +123,10 @@ public class ChatController {
             }
         }
 
-        String diasConActividadesTexto = actividadesChat.stream()
-                .filter(a -> a.getFecha() != null)
-                .map(a -> a.getFecha().toLocalDate().toString())
-                .distinct()
-                .sorted()
-                .collect(Collectors.joining(","));
-
         model.addAttribute("actividadesChat", actividadesChat);
         model.addAttribute("actividadSeleccionada", actividadSeleccionada);
         model.addAttribute("mensajesChat", mensajesChat);
-        model.addAttribute("diasConActividadesTexto", diasConActividadesTexto);
         model.addAttribute("currentPage", "chats");
-        model.addAttribute("calendarAction", "/chats");
 
         if (error != null && !error.isBlank()) {
             model.addAttribute("error", error);

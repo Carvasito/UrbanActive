@@ -22,7 +22,27 @@ public class ClienteController {
     private static final Logger logger = Logger.getLogger(ClienteController.class.getName());
 
     private static final List<String> DEPORTES_DISPONIBLES = List.of(
-            "Fútbol", "Baloncesto", "Tenis", "Natación", "Ciclismo", "Running");
+            "Fútbol",
+            "Baloncesto",
+            "Tenis",
+            "Pádel",
+            "Natación",
+            "Ciclismo",
+            "Running",
+            "Trail running",
+            "Senderismo",
+            "Escalada",
+            "Yoga",
+            "Pilates",
+            "Crossfit",
+            "Fitness",
+            "Boxeo",
+            "Artes marciales",
+            "Voleibol",
+            "Balonmano",
+            "Patinaje",
+            "Surf"
+    );
 
     public final String ClienteManagerURL;
     public static final String VISTA_LOGIN = "login";

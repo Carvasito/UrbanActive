@@ -150,6 +150,13 @@ public class ActividadController {
         }
 
         LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime haceSieteDias = ahora.minusDays(7);
+
+        actividades = actividades.stream()
+                .filter(a -> a.getFecha() != null)
+                .filter(a -> !a.getFecha().isBefore(haceSieteDias))
+                .sorted(Comparator.comparing(Actividad::getFecha))
+                .toList();
 
         List<Actividad> actividadesCanceladas = actividades.stream()
                 .filter(a -> "Cancelada".equalsIgnoreCase(a.getEstado()))
@@ -157,12 +164,12 @@ public class ActividadController {
 
         List<Actividad> actividadesPasadas = actividades.stream()
                 .filter(a -> !"Cancelada".equalsIgnoreCase(a.getEstado()))
-                .filter(a -> a.getFecha() != null && a.getFecha().isBefore(ahora))
+                .filter(a -> a.getFecha().isBefore(ahora))
                 .toList();
 
         List<Actividad> actividadesProximas = actividades.stream()
                 .filter(a -> !"Cancelada".equalsIgnoreCase(a.getEstado()))
-                .filter(a -> a.getFecha() != null && !a.getFecha().isBefore(ahora))
+                .filter(a -> !a.getFecha().isBefore(ahora))
                 .toList();
 
         model.addAttribute("actividades", actividades);
@@ -356,27 +363,21 @@ public class ActividadController {
 
     @GetMapping("/actividades")
     public String listarActividades(
-            @RequestParam(required = false) String mostrar,
+            @RequestParam(required = false) String horario,
             @RequestParam(required = false) String ubicacion,
             @RequestParam(required = false) String deporte,
             @RequestParam(required = false) String nivel,
             @RequestParam(required = false) String fechas,
             Model model) {
 
-        LocalDateTime fechaActual = LocalDateTime.now();
+        LocalDateTime haceSieteDias = LocalDateTime.now().minusDays(7);
+
         List<Actividad> actividades = getActividades();
 
         List<Actividad> actividadesBase = actividades.stream()
                 .filter(a -> a.getFecha() != null)
-                .filter(a -> {
-                    if ("futuras".equalsIgnoreCase(mostrar)) {
-                        return a.getFecha().isAfter(fechaActual);
-                    }
-                    if ("pasadas".equalsIgnoreCase(mostrar)) {
-                        return a.getFecha().isBefore(fechaActual);
-                    }
-                    return true;
-                })
+                .filter(a -> !a.getFecha().isBefore(haceSieteDias))
+                .filter(a -> coincideHorario(a.getFecha(), horario))
                 .filter(a -> ubicacion == null || ubicacion.isEmpty() || ubicacion.equalsIgnoreCase(a.getUbicacion()))
                 .filter(a -> deporte == null || deporte.isEmpty() || coincideTextoPlano(a.getDeporte(), deporte))
                 .filter(a -> nivel == null || nivel.isEmpty() || nivel.equalsIgnoreCase(a.getNivel()))
@@ -398,11 +399,10 @@ public class ActividadController {
                 .collect(Collectors.joining(","));
 
         model.addAttribute("actividades", actividadesFiltradas);
-        model.addAttribute("mostrar", mostrar);
+        model.addAttribute("horario", horario);
         model.addAttribute("ubicacion", ubicacion);
         model.addAttribute("deporte", deporte);
         model.addAttribute("nivel", nivel);
-        model.addAttribute("fechaActual", fechaActual);
         model.addAttribute("fechasSeleccionadasTexto", fechasSeleccionadasTexto);
         model.addAttribute("diasConActividadesTexto", diasConActividadesTexto);
         model.addAttribute("hayFiltroFecha", !fechasSeleccionadas.isEmpty());
@@ -417,13 +417,12 @@ public class ActividadController {
 
     @GetMapping("/favoritos")
     public String listarFavoritos(
-            @RequestParam(required = false) String mostrar,
+            @RequestParam(required = false) String horario,
             @RequestParam(required = false) String ubicacion,
             @RequestParam(required = false) String nivel,
             @RequestParam(required = false) String fechas,
             Model model) {
 
-        LocalDateTime fechaActual = LocalDateTime.now();
         Usuario usuario = (Usuario) model.getAttribute("usuario");
 
         boolean esCliente = usuario != null && "cliente".equalsIgnoreCase(usuario.getRol());
@@ -448,22 +447,17 @@ public class ActividadController {
         List<Actividad> actividadesBase = List.of();
         List<Actividad> actividadesFiltradas = List.of();
 
+        LocalDateTime haceSieteDias = LocalDateTime.now().minusDays(7);
+
         if (esCliente && preferenciaFavorita != null && !preferenciaFavorita.isBlank()) {
             List<Actividad> actividades = getActividades();
             final String preferenciaFinal = preferenciaFavorita;
 
             actividadesBase = actividades.stream()
                     .filter(a -> a.getFecha() != null)
+                    .filter(a -> !a.getFecha().isBefore(haceSieteDias))
                     .filter(a -> coincideConPreferencias(a.getDeporte(), preferenciaFinal))
-                    .filter(a -> {
-                        if ("futuras".equalsIgnoreCase(mostrar)) {
-                            return a.getFecha().isAfter(fechaActual);
-                        }
-                        if ("pasadas".equalsIgnoreCase(mostrar)) {
-                            return a.getFecha().isBefore(fechaActual);
-                        }
-                        return true;
-                    })
+                    .filter(a -> coincideHorario(a.getFecha(), horario))
                     .filter(a -> ubicacion == null || ubicacion.isEmpty() || ubicacion.equalsIgnoreCase(a.getUbicacion()))
                     .filter(a -> nivel == null || nivel.isEmpty() || nivel.equalsIgnoreCase(a.getNivel()))
                     .sorted(Comparator.comparing(Actividad::getFecha))
@@ -483,11 +477,10 @@ public class ActividadController {
                 .collect(Collectors.joining(","));
 
         model.addAttribute("actividades", actividadesFiltradas);
-        model.addAttribute("mostrar", mostrar);
+        model.addAttribute("horario", horario);
         model.addAttribute("ubicacion", ubicacion);
         model.addAttribute("deporte", preferenciaFavorita);
         model.addAttribute("nivel", nivel);
-        model.addAttribute("fechaActual", fechaActual);
         model.addAttribute("fechasSeleccionadasTexto", fechasSeleccionadasTexto);
         model.addAttribute("diasConActividadesTexto", diasConActividadesTexto);
         model.addAttribute("hayFiltroFecha", !fechasSeleccionadas.isEmpty());
@@ -638,6 +631,21 @@ public class ActividadController {
                 .anyMatch(preferencia -> preferencia.equals(deporteNormalizado));
     }
 
+    private boolean coincideHorario(LocalDateTime fechaActividad, String horario) {
+        if (fechaActividad == null || horario == null || horario.isBlank()) {
+            return true;
+        }
+
+        int hora = fechaActividad.getHour();
+
+        return switch (horario.toLowerCase()) {
+            case "manana" -> hora >= 8 && hora < 12;
+            case "mediodia" -> hora >= 12 && hora < 18;
+            case "tarde" -> hora >= 18 && hora < 22;
+            default -> true;
+        };
+    }
+
     private boolean coincideTextoPlano(String texto1, String texto2) {
         if (texto1 == null || texto2 == null || texto1.isBlank() || texto2.isBlank()) {
             return false;
@@ -666,7 +674,7 @@ public class ActividadController {
 
     private void cargarTextosVistaActividades(Model model) {
         model.addAttribute("tituloPagina", "Actividades disponibles");
-        model.addAttribute("subtituloPagina", "Explora, filtra por fecha desde el calendario y consulta las actividades en orden cronológico.");
+        model.addAttribute("subtituloPagina", "Explora, filtra por horario desde el calendario y consulta las actividades en orden cronológico.");
         model.addAttribute("mostrarFiltroDeporte", true);
         model.addAttribute("mensajeVacioTitulo", "No hay actividades para esos filtros");
         model.addAttribute("mensajeVacioTexto", "Cambia el mes, selecciona otros días en el calendario o restablece los filtros para ver más opciones.");

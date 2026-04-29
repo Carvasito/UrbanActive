@@ -6,6 +6,7 @@
     <title>Detalle de actividad</title>
     <link rel="stylesheet" href="/css/cssDetalleActividad.css">
     <link rel="icon" href="/Images/logo.png" type="image/png">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 
 <body>
@@ -93,12 +94,59 @@
                             </div>
 
                             <div class="info-box">
-                                <span class="info-label">Reserva</span>
-                                <span th:text="${actividad.precio > 0 ? 'Pago simulado' : 'Anuncio + reserva'}">
-                                    Anuncio + reserva
+                                <span class="info-label">Participación</span>
+                                <span th:text="${actividad.reservas != null ? #lists.size(actividad.reservas) + ' / ' + actividad.maxParticipantes : '0 / ' + actividad.maxParticipantes}">
+                                    0 / 10
                                 </span>
                             </div>
                         </div>
+
+                        <section class="weather-card" id="weatherCard"
+                                 th:attr="data-lat=${actividad.latitud},
+                                          data-lon=${actividad.longitud},
+                                          data-fecha=${actividad.fecha != null ? #temporals.format(actividad.fecha, 'yyyy-MM-dd''T''HH:mm:ss') : ''}">
+                            <div class="weather-card-header">
+                                <div>
+                                    <p class="weather-kicker">Previsión meteorológica</p>
+                                    <h3>Tiempo previsto para la actividad</h3>
+                                </div>
+                                <span class="weather-icon" id="weatherIcon">⛅</span>
+                            </div>
+
+                            <div id="weatherUnavailable" class="weather-unavailable">
+                                La previsión meteorológica detallada solo se muestra para actividades dentro de los próximos 7 días.
+                            </div>
+
+                            <div id="weatherLoading" class="weather-loading hidden">
+                                Consultando la previsión meteorológica actualizada...
+                            </div>
+
+                            <div id="weatherContent" class="weather-content hidden">
+                                <div class="weather-main-row">
+                                    <div class="weather-main-box">
+                                        <span class="weather-label">Estado</span>
+                                        <strong id="weatherSummary">Sin datos</strong>
+                                    </div>
+                                    <div class="weather-main-box">
+                                        <span class="weather-label">Temperatura</span>
+                                        <strong id="weatherTemp">--</strong>
+                                    </div>
+                                    <div class="weather-main-box">
+                                        <span class="weather-label">Lluvia</span>
+                                        <strong id="weatherRain">--</strong>
+                                    </div>
+                                </div>
+
+                                <div class="weather-alert-strip" id="weatherAlertStrip">
+                                    <span class="weather-alert-badge" id="weatherAlertBadge">Condición favorable</span>
+                                    <p class="weather-alert-text" id="weatherAlertText">
+                                        El tiempo previsto parece adecuado para la actividad.
+                                    </p>
+                                </div>
+
+                                <p class="weather-note" id="weatherNote"></p>
+                            </div>
+                        </section>
 
                         <div class="description-card">
                             <h3>Descripción</h3>
@@ -155,6 +203,22 @@
                             </form>
                         </div>
 
+                        <div id="chat-entry-card"
+                             class="chat-entry-card"
+                             th:if="${usuario != null and ((usuario.rol == 'cliente' and reservado) or (usuario.rol == 'monitor' and actividad.monitor != null and actividad.monitor.id == usuario.id))}"
+                             th:attr="data-actividad-id=${actividad.id},data-usuario-id=${usuario != null ? usuario.id : 0}">
+                            <h3>Chat de la actividad</h3>
+                            <p>
+                                Puedes acceder al chat público de esta actividad desde aquí.
+                            </p>
+
+                            <button type="button"
+                                    class="action-btn chat-btn"
+                                    th:onclick="|confirmarEntradaChat(${actividad.id}, ${usuario != null ? usuario.id : 0})|">
+                                Ir al chat de la actividad
+                            </button>
+                        </div>
+
                         <div class="description-card" th:if="${usuario != null and usuario.rol == 'cliente' and !reservado and !actividadPasada and !actividadCancelada}">
                             <h3 th:if="${actividad.precio <= 0}">Reserva gratuita con anuncio</h3>
                             <h3 th:if="${actividad.precio > 0}">Pago simulado</h3>
@@ -182,29 +246,6 @@
                             </a>
                         </div>
                     </div>
-                </article>
-
-                <article class="participants-card">
-                    <div class="section-title-row">
-                        <h3>Participantes</h3>
-                        <span class="participant-count"
-                              th:text="${actividad.reservas != null ? #lists.size(actividad.reservas) + ' / ' + actividad.maxParticipantes : '0 / ' + actividad.maxParticipantes}">
-                            0 / 10
-                        </span>
-                    </div>
-
-                    <div class="empty-participants" th:if="${actividad.reservas == null or #lists.isEmpty(actividad.reservas)}">
-                        Todavía no hay participantes apuntados.
-                    </div>
-
-                    <ul class="participants-list" th:if="${actividad.reservas != null and not #lists.isEmpty(actividad.reservas)}">
-                        <li th:each="reserva : ${actividad.reservas}">
-                            <span class="participant-name"
-                                  th:text="${reserva.cliente.nombre + ' ' + reserva.cliente.apellidos}">
-                                Participante
-                            </span>
-                        </li>
-                    </ul>
                 </article>
             </div>
 
@@ -235,9 +276,31 @@
                     </div>
                 </article>
 
+                <article class="participants-card">
+                    <div class="section-title-row">
+                        <h3>Participación</h3>
+                        <span class="participant-count"
+                              th:text="${actividad.reservas != null ? #lists.size(actividad.reservas) + ' / ' + actividad.maxParticipantes : '0 / ' + actividad.maxParticipantes}">
+                            0 / 10
+                        </span>
+                    </div>
+
+                    <div class="empty-participants">
+                        En esta pantalla solo se muestra el número total de personas inscritas.
+                    </div>
+                </article>
+
                 <article class="map-card">
                     <h3>Ubicación</h3>
-                    <div id="map"></div>
+                    <div id="map"
+                         th:attr="data-lat=${actividad.latitud},
+                                  data-lon=${actividad.longitud},
+                                  data-deporte=${actividad.deporte},
+                                  data-ubicacion=${actividad.ubicacion},
+                                  data-direccion=${actividad.direccion},
+                                  data-fecha=${actividad.fecha != null ? #temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm') : ''},
+                                  data-estado=${actividad.estado}">
+                    </div>
                 </article>
             </aside>
         </section>
@@ -253,52 +316,253 @@
             }
         }
 
+        function getJoinedChatKey(usuarioId) {
+            return 'urbanactive_joined_chats_user_' + usuarioId;
+        }
+
+        function readJoinedChats(usuarioId) {
+            try {
+                return JSON.parse(localStorage.getItem(getJoinedChatKey(usuarioId)) || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveJoinedChats(usuarioId, ids) {
+            localStorage.setItem(getJoinedChatKey(usuarioId), JSON.stringify(ids));
+        }
+
+        function confirmarEntradaChat(actividadId, usuarioId) {
+            const aceptar = confirm(
+                'Vas a entrar en un chat público de actividad. Para participar, tu nombre visible debe mostrarse dentro del chat al resto de participantes. Si aceptas, entrarás al chat. Si no aceptas, no se abrirá.'
+            );
+
+            if (!aceptar) {
+                return;
+            }
+
+            const joinedChats = readJoinedChats(usuarioId);
+            if (!joinedChats.includes(actividadId)) {
+                joinedChats.push(actividadId);
+                saveJoinedChats(usuarioId, joinedChats);
+            }
+
+            window.location.href = '/chats?actividadId=' + actividadId;
+        }
+
+        function ocultarBotonChatSiYaEntro() {
+            const card = document.getElementById('chat-entry-card');
+            if (!card) return;
+
+            const actividadId = Number(card.dataset.actividadId || 0);
+            const usuarioId = Number(card.dataset.usuarioId || 0);
+
+            if (!actividadId || !usuarioId) return;
+
+            const joinedChats = readJoinedChats(usuarioId);
+            if (joinedChats.includes(actividadId)) {
+                card.style.display = 'none';
+            }
+        }
+
+        function textoWeatherCode(code) {
+            if (code === 0) return { icono: '☀️', resumen: 'Cielo despejado' };
+            if ([1, 2, 3].includes(code)) return { icono: '⛅', resumen: 'Nubes y claros' };
+            if ([45, 48].includes(code)) return { icono: '🌫️', resumen: 'Niebla o bruma' };
+            if ([51, 53, 55, 56, 57].includes(code)) return { icono: '🌦️', resumen: 'Llovizna' };
+            if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { icono: '🌧️', resumen: 'Lluvia' };
+            if ([71, 73, 75, 77, 85, 86].includes(code)) return { icono: '❄️', resumen: 'Nieve' };
+            if ([95, 96, 99].includes(code)) return { icono: '⛈️', resumen: 'Tormenta' };
+            return { icono: '🌤️', resumen: 'Tiempo variable' };
+        }
+
+        function construirAvisoMeteorologico(temperatura, lluvia, weatherCode) {
+            if ([95, 96, 99].includes(weatherCode)) {
+                return {
+                    badge: 'Clima adverso',
+                    texto: 'Se esperan tormentas o condiciones severas. Conviene revisar la actividad antes de asistir.',
+                    clase: 'alert-danger'
+                };
+            }
+
+            if ([61, 63, 65, 66, 67, 80, 81, 82].includes(weatherCode) || lluvia >= 60) {
+                return {
+                    badge: 'Posible lluvia',
+                    texto: 'Hay una probabilidad relevante de lluvia. Lleva ropa adecuada o revisa posibles cambios.',
+                    clase: 'alert-warning'
+                };
+            }
+
+            if (temperatura >= 32) {
+                return {
+                    badge: 'Calor elevado',
+                    texto: 'La temperatura prevista es alta. Se recomienda hidratarse bien y evitar sobreesfuerzos.',
+                    clase: 'alert-warning'
+                };
+            }
+
+            if (temperatura <= 4) {
+                return {
+                    badge: 'Frío intenso',
+                    texto: 'Se prevé una temperatura baja. Lleva abrigo técnico y calienta antes de empezar.',
+                    clase: 'alert-warning'
+                };
+            }
+
+            return {
+                badge: 'Condición favorable',
+                texto: 'El tiempo previsto parece adecuado para la actividad.',
+                clase: 'alert-success'
+            };
+        }
+
+        async function cargarTiempoActividad() {
+            const card = document.getElementById('weatherCard');
+            if (!card) return;
+
+            const lat = parseFloat(card.dataset.lat);
+            const lon = parseFloat(card.dataset.lon);
+            const fechaTexto = card.dataset.fecha;
+
+            const unavailable = document.getElementById('weatherUnavailable');
+            const loading = document.getElementById('weatherLoading');
+            const content = document.getElementById('weatherContent');
+            const icon = document.getElementById('weatherIcon');
+            const summary = document.getElementById('weatherSummary');
+            const temp = document.getElementById('weatherTemp');
+            const rain = document.getElementById('weatherRain');
+            const note = document.getElementById('weatherNote');
+            const alertStrip = document.getElementById('weatherAlertStrip');
+            const alertBadge = document.getElementById('weatherAlertBadge');
+            const alertText = document.getElementById('weatherAlertText');
+
+            if (!fechaTexto || Number.isNaN(lat) || Number.isNaN(lon)) {
+                unavailable.textContent = 'No hay información meteorológica suficiente para esta actividad.';
+                return;
+            }
+
+            const fechaActividad = new Date(fechaTexto);
+            const ahora = new Date();
+            const limite = new Date();
+            limite.setDate(limite.getDate() + 7);
+
+            if (fechaActividad < ahora || fechaActividad > limite) {
+                unavailable.textContent = 'La previsión meteorológica detallada solo se muestra para actividades dentro de los próximos 7 días.';
+                return;
+            }
+
+            unavailable.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation_probability,weather_code&timezone=auto&forecast_days=7`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                const horas = data?.hourly?.time || [];
+                const temperaturas = data?.hourly?.temperature_2m || [];
+                const probabilidades = data?.hourly?.precipitation_probability || [];
+                const codigos = data?.hourly?.weather_code || [];
+
+                if (!horas.length) {
+                    throw new Error('Sin datos horarios');
+                }
+
+                const objetivo = fechaActividad.getTime();
+                let indiceMasCercano = 0;
+                let diferencia = Number.MAX_SAFE_INTEGER;
+
+                horas.forEach((hora, index) => {
+                    const actual = new Date(hora).getTime();
+                    const delta = Math.abs(actual - objetivo);
+                    if (delta < diferencia) {
+                        diferencia = delta;
+                        indiceMasCercano = index;
+                    }
+                });
+
+                const temperatura = Number(temperaturas[indiceMasCercano]);
+                const lluvia = Number(probabilidades[indiceMasCercano]);
+                const weatherCode = Number(codigos[indiceMasCercano]);
+
+                const info = textoWeatherCode(weatherCode);
+                const aviso = construirAvisoMeteorologico(temperatura, lluvia, weatherCode);
+
+                icon.textContent = info.icono;
+                summary.textContent = info.resumen;
+                temp.textContent = `${temperatura} °C`;
+                rain.textContent = `${lluvia} %`;
+
+                alertStrip.classList.remove('alert-success', 'alert-warning', 'alert-danger');
+                alertStrip.classList.add(aviso.clase);
+                alertBadge.textContent = aviso.badge;
+                alertText.textContent = aviso.texto;
+
+                note.textContent = 'Previsión estimada para la hora más cercana al inicio de la actividad.';
+
+                loading.classList.add('hidden');
+                content.classList.remove('hidden');
+            } catch (e) {
+                loading.classList.add('hidden');
+                unavailable.textContent = 'No se ha podido consultar la previsión meteorológica ahora mismo.';
+                unavailable.classList.remove('hidden');
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
+            ocultarBotonChatSiYaEntro();
+            cargarTiempoActividad();
+
             const mapContainer = document.getElementById('map');
             if (!mapContainer) {
                 return;
             }
 
-            const defaultCenter = [40.4168, -3.7038];
+            const lat = parseFloat(mapContainer.dataset.lat);
+            const lon = parseFloat(mapContainer.dataset.lon);
+            const deporte = mapContainer.dataset.deporte || '';
+            const ubicacion = mapContainer.dataset.ubicacion || '';
+            const direccion = mapContainer.dataset.direccion || '';
+            const fecha = mapContainer.dataset.fecha || '';
+            const estado = mapContainer.dataset.estado || '';
+
+            const hasCoords = !isNaN(lat) && !isNaN(lon);
+
             const map = L.map('map', {
-                scrollWheelZoom: false
-            }).setView(defaultCenter, 6);
+                scrollWheelZoom: false,
+                zoomControl: true
+            }).setView(hasCoords ? [lat, lon] : [40.4168, -3.7038], hasCoords ? 15 : 6);
 
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap contributors',
                 maxZoom: 18
             }).addTo(map);
 
-            /*<![CDATA[*/
-            let actividad = /*[[${actividad}]]*/ {};
-            /*]]>*/
+            if (hasCoords) {
+                const popupHtml = `
+                    <strong>${deporte}</strong><br>
+                    <em>${ubicacion}</em><br>
+                    ${direccion}<br>
+                    <strong>Fecha:</strong> ${fecha}<br>
+                    <strong>Estado:</strong> ${estado}
+                `;
+
+                L.marker([lat, lon]).addTo(map).bindPopup(popupHtml).openPopup();
+            }
 
             function refrescarMapa() {
                 setTimeout(function () {
-                    map.invalidateSize();
+                    map.invalidateSize(true);
+                    if (hasCoords) {
+                        map.setView([lat, lon], 15);
+                    }
                 }, 180);
             }
 
-            window.addEventListener('resize', refrescarMapa);
             refrescarMapa();
-
-            if (actividad.latitud && actividad.longitud) {
-                const lat = parseFloat(actividad.latitud);
-                const lon = parseFloat(actividad.longitud);
-
-                const popupHtml = `
-                    <strong>${actividad.deporte}</strong><br>
-                    <em>${actividad.ubicacion}</em><br>
-                    ${actividad.direccion}<br>
-                    <strong>Fecha:</strong> ${actividad.fecha ? actividad.fecha.replace('T', ' ').substring(0, 16) : ''}<br>
-                    <strong>Estado:</strong> ${actividad.estado}
-                `;
-
-                const marker = L.marker([lat, lon]).addTo(map).bindPopup(popupHtml);
-                map.setView([lat, lon], 15);
-                marker.openPopup();
-                refrescarMapa();
-            }
+            setTimeout(refrescarMapa, 500);
+            window.addEventListener('load', refrescarMapa);
+            window.addEventListener('resize', refrescarMapa);
         });
     </script>
 

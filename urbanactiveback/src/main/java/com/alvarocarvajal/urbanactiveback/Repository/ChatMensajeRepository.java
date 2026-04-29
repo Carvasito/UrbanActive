@@ -9,4 +9,6 @@ import com.alvarocarvajal.urbanactiveback.Model.ChatMensaje;
 public interface ChatMensajeRepository extends CrudRepository<ChatMensaje, Long> {
 
     List<ChatMensaje> findByActividadIdOrderByFechaEnvioAsc(Long actividadId);
+
+    void deleteByActividadId(Long actividadId);
 }
