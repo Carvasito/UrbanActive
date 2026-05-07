@@ -36,6 +36,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.alvarocarvajal.urbanactivefront.Model.Actividad;
 import com.alvarocarvajal.urbanactivefront.Model.Cliente;
 import com.alvarocarvajal.urbanactivefront.Model.Usuario;
+import com.alvarocarvajal.urbanactivefront.Service.DeporteCatalogoClient;
 
 @Controller
 @RequestMapping("/actividad")
@@ -53,9 +54,12 @@ public class ActividadController {
     public static final String VISTA_ACTIVIDADES = "actividades";
 
     private final RestTemplate restTemplate = new RestTemplate();
+    private final DeporteCatalogoClient deporteCatalogoClient;
 
-    public ActividadController(@Value("${clientemanager.server}") String clienteManagerURL) {
+    public ActividadController(@Value("${clientemanager.server}") String clienteManagerURL,
+            DeporteCatalogoClient deporteCatalogoClient) {
         this.usuarioServiceURL = clienteManagerURL;
+        this.deporteCatalogoClient = deporteCatalogoClient;
     }
 
     @GetMapping("/crearActividad")
@@ -63,6 +67,7 @@ public class ActividadController {
         logger.info("Accediendo a la vista de crear actividad");
         model.addAttribute("actividad", new Actividad());
         model.addAttribute("currentPage", "crear");
+        model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportes());
         return VISTA_CREAR_ACTIVIDAD;
     }
 
@@ -82,6 +87,7 @@ public class ActividadController {
             model.addAttribute("actividad", actividad);
             model.addAttribute("error", "Hay errores en el formulario. Por favor, corrígelos.");
             model.addAttribute("currentPage", "crear");
+            model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportesCombinados(actividad.getDeporte()));
             return VISTA_CREAR_ACTIVIDAD;
         }
 
@@ -91,21 +97,18 @@ public class ActividadController {
         try {
             String url = usuarioServiceURL + "/myapi/monitor/" + usuarioId + "/actividades";
             restTemplate.postForObject(url, actividad, String.class);
+            deporteCatalogoClient.registrarDeporte(actividad.getDeporte());
         } catch (HttpClientErrorException e) {
             String errorMessage = e.getResponseBodyAsString();
             logger.info("Error al guardar la actividad: " + errorMessage);
             model.addAttribute("actividad", actividad);
             model.addAttribute("error", errorMessage);
             model.addAttribute("currentPage", "crear");
+            model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportesCombinados(actividad.getDeporte()));
             return VISTA_CREAR_ACTIVIDAD;
         }
 
-        List<Actividad> actividades = getActividades();
-        model.addAttribute("actividades", actividades);
-        model.addAttribute("currentPage", "actividades");
-        model.addAttribute("calendarAction", "/actividad/actividades");
-        cargarTextosVistaActividades(model);
-        return VISTA_ACTIVIDADES;
+        return listarActividades(null, null, null, null, null, null, model);
     }
 
     @GetMapping("/misActividades")
@@ -150,26 +153,27 @@ public class ActividadController {
         }
 
         LocalDateTime ahora = LocalDateTime.now();
-        LocalDateTime haceSieteDias = ahora.minusDays(7);
 
         actividades = actividades.stream()
                 .filter(a -> a.getFecha() != null)
-                .filter(a -> !a.getFecha().isBefore(haceSieteDias))
                 .sorted(Comparator.comparing(Actividad::getFecha))
                 .toList();
 
         List<Actividad> actividadesCanceladas = actividades.stream()
                 .filter(a -> "Cancelada".equalsIgnoreCase(a.getEstado()))
+                .sorted(Comparator.comparing(Actividad::getFecha).reversed())
                 .toList();
 
         List<Actividad> actividadesPasadas = actividades.stream()
                 .filter(a -> !"Cancelada".equalsIgnoreCase(a.getEstado()))
                 .filter(a -> a.getFecha().isBefore(ahora))
+                .sorted(Comparator.comparing(Actividad::getFecha).reversed())
                 .toList();
 
         List<Actividad> actividadesProximas = actividades.stream()
                 .filter(a -> !"Cancelada".equalsIgnoreCase(a.getEstado()))
                 .filter(a -> !a.getFecha().isBefore(ahora))
+                .sorted(Comparator.comparing(Actividad::getFecha))
                 .toList();
 
         model.addAttribute("actividades", actividades);
@@ -240,6 +244,7 @@ public class ActividadController {
         Actividad actividad = restTemplate.getForObject(url, Actividad.class);
         model.addAttribute("actividad", actividad);
         model.addAttribute("currentPage", "misactividades");
+        model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportesCombinados(actividad != null ? actividad.getDeporte() : null));
         return VISTA_EDITAR_ACTIVIDAD;
     }
 
@@ -259,6 +264,7 @@ public class ActividadController {
             model.addAttribute("actividad", actividad);
             model.addAttribute("error", "Hay errores en el formulario. Por favor, corrígelos.");
             model.addAttribute("currentPage", "misactividades");
+            model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportesCombinados(actividad.getDeporte()));
             return VISTA_EDITAR_ACTIVIDAD;
         }
 
@@ -276,6 +282,7 @@ public class ActividadController {
 
             String url = usuarioServiceURL + "/myapi/actividad/" + id + "/editar";
             restTemplate.put(url, actividad);
+            deporteCatalogoClient.registrarDeporte(actividad.getDeporte());
 
         } catch (HttpClientErrorException e) {
             logger.info("Error al editar la actividad: " + e.getResponseBodyAsString());
@@ -283,6 +290,7 @@ public class ActividadController {
             model.addAttribute("actividad", actividad);
             model.addAttribute("error", e.getResponseBodyAsString());
             model.addAttribute("currentPage", "misactividades");
+            model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportesCombinados(actividad.getDeporte()));
             return VISTA_EDITAR_ACTIVIDAD;
         } catch (Exception e) {
             logger.info("Error al editar la actividad: " + e.getMessage());
@@ -290,6 +298,7 @@ public class ActividadController {
             model.addAttribute("actividad", actividad);
             model.addAttribute("error", "No se pudo editar la actividad. Inténtalo de nuevo.");
             model.addAttribute("currentPage", "misactividades");
+            model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportesCombinados(actividad.getDeporte()));
             return VISTA_EDITAR_ACTIVIDAD;
         }
 
@@ -353,12 +362,7 @@ public class ActividadController {
             return misActividades(usuario.getId(), model);
         }
 
-        List<Actividad> actividades = getActividades();
-        model.addAttribute("actividades", actividades);
-        model.addAttribute("currentPage", "actividades");
-        model.addAttribute("calendarAction", "/actividad/actividades");
-        cargarTextosVistaActividades(model);
-        return VISTA_ACTIVIDADES;
+        return listarActividades(null, null, null, null, null, null, model);
     }
 
     @GetMapping("/actividades")
@@ -367,20 +371,23 @@ public class ActividadController {
             @RequestParam(required = false) String ubicacion,
             @RequestParam(required = false) String deporte,
             @RequestParam(required = false) String nivel,
+            @RequestParam(required = false) String busqueda,
             @RequestParam(required = false) String fechas,
             Model model) {
 
-        LocalDateTime haceSieteDias = LocalDateTime.now().minusDays(7);
+        LocalDateTime fechaActual = LocalDateTime.now();
+        LocalDateTime limitePasadasListado = fechaActual.minusDays(1);
 
         List<Actividad> actividades = getActividades();
 
         List<Actividad> actividadesBase = actividades.stream()
                 .filter(a -> a.getFecha() != null)
-                .filter(a -> !a.getFecha().isBefore(haceSieteDias))
+                .filter(a -> !a.getFecha().isBefore(limitePasadasListado))
                 .filter(a -> coincideHorario(a.getFecha(), horario))
                 .filter(a -> ubicacion == null || ubicacion.isEmpty() || ubicacion.equalsIgnoreCase(a.getUbicacion()))
                 .filter(a -> deporte == null || deporte.isEmpty() || coincideTextoPlano(a.getDeporte(), deporte))
                 .filter(a -> nivel == null || nivel.isEmpty() || nivel.equalsIgnoreCase(a.getNivel()))
+                .filter(a -> coincideBusqueda(a, busqueda))
                 .sorted(Comparator.comparing(Actividad::getFecha))
                 .toList();
 
@@ -403,6 +410,9 @@ public class ActividadController {
         model.addAttribute("ubicacion", ubicacion);
         model.addAttribute("deporte", deporte);
         model.addAttribute("nivel", nivel);
+        model.addAttribute("busqueda", busqueda);
+        model.addAttribute("sugerenciasBusqueda", construirSugerenciasBusqueda(actividades));
+        model.addAttribute("fechaActual", fechaActual);
         model.addAttribute("fechasSeleccionadasTexto", fechasSeleccionadasTexto);
         model.addAttribute("diasConActividadesTexto", diasConActividadesTexto);
         model.addAttribute("hayFiltroFecha", !fechasSeleccionadas.isEmpty());
@@ -420,6 +430,7 @@ public class ActividadController {
             @RequestParam(required = false) String horario,
             @RequestParam(required = false) String ubicacion,
             @RequestParam(required = false) String nivel,
+            @RequestParam(required = false) String busqueda,
             @RequestParam(required = false) String fechas,
             Model model) {
 
@@ -447,7 +458,8 @@ public class ActividadController {
         List<Actividad> actividadesBase = List.of();
         List<Actividad> actividadesFiltradas = List.of();
 
-        LocalDateTime haceSieteDias = LocalDateTime.now().minusDays(7);
+        LocalDateTime fechaActual = LocalDateTime.now();
+        LocalDateTime limitePasadasListado = fechaActual.minusDays(1);
 
         if (esCliente && preferenciaFavorita != null && !preferenciaFavorita.isBlank()) {
             List<Actividad> actividades = getActividades();
@@ -455,11 +467,12 @@ public class ActividadController {
 
             actividadesBase = actividades.stream()
                     .filter(a -> a.getFecha() != null)
-                    .filter(a -> !a.getFecha().isBefore(haceSieteDias))
+                    .filter(a -> !a.getFecha().isBefore(limitePasadasListado))
                     .filter(a -> coincideConPreferencias(a.getDeporte(), preferenciaFinal))
                     .filter(a -> coincideHorario(a.getFecha(), horario))
                     .filter(a -> ubicacion == null || ubicacion.isEmpty() || ubicacion.equalsIgnoreCase(a.getUbicacion()))
                     .filter(a -> nivel == null || nivel.isEmpty() || nivel.equalsIgnoreCase(a.getNivel()))
+                    .filter(a -> coincideBusqueda(a, busqueda))
                     .sorted(Comparator.comparing(Actividad::getFecha))
                     .toList();
 
@@ -481,6 +494,9 @@ public class ActividadController {
         model.addAttribute("ubicacion", ubicacion);
         model.addAttribute("deporte", preferenciaFavorita);
         model.addAttribute("nivel", nivel);
+        model.addAttribute("busqueda", busqueda);
+        model.addAttribute("sugerenciasBusqueda", construirSugerenciasBusqueda(getActividades()));
+        model.addAttribute("fechaActual", fechaActual);
         model.addAttribute("fechasSeleccionadasTexto", fechasSeleccionadasTexto);
         model.addAttribute("diasConActividadesTexto", diasConActividadesTexto);
         model.addAttribute("hayFiltroFecha", !fechasSeleccionadas.isEmpty());
@@ -505,6 +521,7 @@ public class ActividadController {
         model.addAttribute("mensajeVacioTitulo", "No hay actividades favoritas");
         model.addAttribute("mensajeVacioTexto", "No hay resultados para tus deportes favoritos con los filtros actuales.");
         model.addAttribute("urlResetFiltros", "/actividad/favoritos");
+        model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportes());
 
         return VISTA_ACTIVIDADES;
     }
@@ -579,10 +596,10 @@ public class ActividadController {
         model.addAttribute("currentPage", enMisActividades ? "misactividades" : "actividades");
 
         LocalDateTime fechaActual = LocalDateTime.now();
-        Boolean actividadPasada = actividad.getFecha().isBefore(fechaActual);
+        Boolean actividadPasada = actividad != null && actividad.getFecha() != null && actividad.getFecha().isBefore(fechaActual);
         model.addAttribute("actividadPasada", actividadPasada);
 
-        Boolean actividadCancelada = actividad.getEstado().equals("Cancelada");
+        Boolean actividadCancelada = actividad != null && "Cancelada".equalsIgnoreCase(actividad.getEstado());
         model.addAttribute("actividadCancelada", actividadCancelada);
 
         return null;
@@ -646,6 +663,29 @@ public class ActividadController {
         };
     }
 
+    private boolean coincideBusqueda(Actividad actividad, String busqueda) {
+        if (busqueda == null || busqueda.isBlank()) {
+            return true;
+        }
+
+        String termino = normalizarTexto(busqueda);
+
+        return contieneTexto(actividad.getDeporte(), termino)
+                || contieneTexto(actividad.getUbicacion(), termino)
+                || contieneTexto(actividad.getDireccion(), termino)
+                || contieneTexto(actividad.getNivel(), termino)
+                || contieneTexto(actividad.getDescripcion(), termino)
+                || (actividad.getMonitor() != null && (contieneTexto(actividad.getMonitor().getNombre(), termino)
+                || contieneTexto(actividad.getMonitor().getApellidos(), termino)));
+    }
+
+    private boolean contieneTexto(String texto, String terminoNormalizado) {
+        if (texto == null || texto.isBlank()) {
+            return false;
+        }
+        return normalizarTexto(texto).contains(terminoNormalizado);
+    }
+
     private boolean coincideTextoPlano(String texto1, String texto2) {
         if (texto1 == null || texto2 == null || texto1.isBlank() || texto2.isBlank()) {
             return false;
@@ -672,6 +712,41 @@ public class ActividadController {
                 .toList();
     }
 
+    private List<String> construirSugerenciasBusqueda(List<Actividad> actividades) {
+        Set<String> sugerencias = new LinkedHashSet<>();
+
+        deporteCatalogoClient.obtenerDeportes().forEach(valor -> agregarSugerencia(sugerencias, valor));
+
+        if (actividades != null) {
+            actividades.forEach(actividad -> {
+                agregarSugerencia(sugerencias, actividad.getDeporte());
+                agregarSugerencia(sugerencias, actividad.getUbicacion());
+                agregarSugerencia(sugerencias, actividad.getDireccion());
+                agregarSugerencia(sugerencias, actividad.getNivel());
+                if (actividad.getMonitor() != null) {
+                    agregarSugerencia(sugerencias, actividad.getMonitor().getNombre());
+                    agregarSugerencia(sugerencias, actividad.getMonitor().getApellidos());
+                }
+            });
+        }
+
+        return sugerencias.stream()
+                .filter(valor -> valor != null && !valor.isBlank())
+                .sorted(Comparator.comparing(this::normalizarTexto))
+                .toList();
+    }
+
+    private void agregarSugerencia(Set<String> sugerencias, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return;
+        }
+        String limpio = valor.trim().replaceAll("\\s+", " ");
+        boolean existe = sugerencias.stream().anyMatch(actual -> normalizarTexto(actual).equals(normalizarTexto(limpio)));
+        if (!existe) {
+            sugerencias.add(limpio);
+        }
+    }
+
     private void cargarTextosVistaActividades(Model model) {
         model.addAttribute("tituloPagina", "Actividades disponibles");
         model.addAttribute("subtituloPagina", "Explora, filtra por horario desde el calendario y consulta las actividades en orden cronológico.");
@@ -680,5 +755,9 @@ public class ActividadController {
         model.addAttribute("mensajeVacioTexto", "Cambia el mes, selecciona otros días en el calendario o restablece los filtros para ver más opciones.");
         model.addAttribute("urlResetFiltros", "/actividad/actividades");
         model.addAttribute("preferenciasLista", List.of());
+        model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportes());
+        if (!model.containsAttribute("sugerenciasBusqueda")) {
+            model.addAttribute("sugerenciasBusqueda", construirSugerenciasBusqueda(getActividades()));
+        }
     }
 }

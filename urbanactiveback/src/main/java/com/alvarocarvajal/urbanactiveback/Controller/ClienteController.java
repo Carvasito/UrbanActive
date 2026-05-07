@@ -2,10 +2,7 @@ package com.alvarocarvajal.urbanactiveback.Controller;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.text.Normalizer;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,10 +35,8 @@ public class ClienteController {
 
     public static final Logger log = LoggerFactory.getLogger(ClienteController.class);
 
-    public ClienteController(ClienteRepository clienteRepository,
-                             UsuarioRepository usuarioRepository,
-                             GeocodingService geocodingService,
-                             DeporteCatalogoService deporteCatalogoService) {
+    public ClienteController(ClienteRepository clienteRepository, UsuarioRepository usuarioRepository,
+            GeocodingService geocodingService, DeporteCatalogoService deporteCatalogoService) {
         this.geocodingService = geocodingService;
         this.usuarioRepository = usuarioRepository;
         this.clienteRepository = clienteRepository;
@@ -115,12 +110,12 @@ public class ClienteController {
             return ResponseEntity.badRequest().body("El nombre de usuario no puede contener espacios.");
         }
 
-        String preferenciasLimpias = limpiarPreferencias(newcliente.getPreferencias());
+        String preferenciasLimpias = deporteCatalogoService.limpiarDeportesComoTexto(newcliente.getPreferencias());
         if (preferenciasLimpias.length() > 300) {
             return ResponseEntity.badRequest().body("Has introducido demasiados deportes favoritos.");
         }
-        registrarPreferenciasEnCatalogo(preferenciasLimpias);
         newcliente.setPreferencias(preferenciasLimpias.isBlank() ? null : preferenciasLimpias);
+        deporteCatalogoService.registrarDeportesDesdeTexto(preferenciasLimpias);
 
         if (newcliente.getDireccion() != null && !newcliente.getDireccion().isEmpty()) {
             GeocodingService.Coordenadas coords = geocodingService
@@ -170,67 +165,4 @@ public class ClienteController {
         }
     }
 
-    private String limpiarPreferencias(String preferenciasRaw) {
-        if (preferenciasRaw == null || preferenciasRaw.isBlank()) {
-            return "";
-        }
-
-        Map<String, String> valoresUnicos = new LinkedHashMap<>();
-
-        for (String parte : preferenciasRaw.split("[,;|\\n]")) {
-            String limpia = parte == null ? "" : parte.trim().replaceAll("\\s+", " ");
-            if (limpia.isBlank()) {
-                continue;
-            }
-
-            String clave = normalizarTexto(limpia);
-            if (!valoresUnicos.containsKey(clave)) {
-                valoresUnicos.put(clave, capitalizarTexto(limpia));
-            }
-        }
-
-        return String.join(", ", valoresUnicos.values());
-    }
-
-    private void registrarPreferenciasEnCatalogo(String preferenciasLimpias) {
-        if (preferenciasLimpias == null || preferenciasLimpias.isBlank()) {
-            return;
-        }
-
-        for (String deporte : preferenciasLimpias.split("[,;|\\n]")) {
-            String limpio = deporte == null ? "" : deporte.trim();
-            if (!limpio.isBlank()) {
-                deporteCatalogoService.registrarSiNoExiste(limpio);
-            }
-        }
-    }
-
-    private String normalizarTexto(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .trim()
-                .toLowerCase();
-    }
-
-    private String capitalizarTexto(String texto) {
-        String[] partes = texto.trim().replaceAll("\\s+", " ").split(" ");
-        StringBuilder resultado = new StringBuilder();
-
-        for (int i = 0; i < partes.length; i++) {
-            String palabra = partes[i];
-            if (palabra.isBlank()) {
-                continue;
-            }
-
-            String palabraFormateada = palabra.substring(0, 1).toUpperCase() +
-                    (palabra.length() > 1 ? palabra.substring(1).toLowerCase() : "");
-
-            if (resultado.length() > 0) {
-                resultado.append(" ");
-            }
-            resultado.append(palabraFormateada);
-        }
-
-        return resultado.toString();
-    }
 }

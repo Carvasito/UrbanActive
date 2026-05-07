@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.alvarocarvajal.urbanactivefront.Model.Monitor;
+import com.alvarocarvajal.urbanactivefront.Service.DeporteCatalogoClient;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.client.HttpClientErrorException;
@@ -24,25 +25,31 @@ public class MonitorController {
     public final String ClienteManagerURL;
     public static final String VISTA_LOGIN = "login";
     public static final String VISTA_REGISTRO_MONITORES = "registroMonitores";
-    private RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = new RestTemplate();
+    private final DeporteCatalogoClient deporteCatalogoClient;
 
-    public MonitorController(@Value("${clientemanager.server}") String clienteManagerURL) {
+    public MonitorController(@Value("${clientemanager.server}") String clienteManagerURL,
+            DeporteCatalogoClient deporteCatalogoClient) {
         this.ClienteManagerURL = clienteManagerURL;
+        this.deporteCatalogoClient = deporteCatalogoClient;
     }
 
     @GetMapping("/registroMonitores")
     public String registroMonitores(Model model) {
         logger.info("Accediendo a la vista de registro");
-        model.addAttribute("monitor", new Monitor()); // Asegúrate de que la clase Monitor esté disponible
+        model.addAttribute("monitor", new Monitor());
+        model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportes());
         return VISTA_REGISTRO_MONITORES;
     }
 
     @PostMapping("/registroMonitores")
-    public String registrarMonitor(@Validated Monitor monitor, BindingResult result) {
+    public String registrarMonitor(@Validated Monitor monitor, BindingResult result, Model model) {
         monitor.setRol("monitor"); // Asignar el rol de monitor por defecto
         logger.info("Registrando nuevo monitor: " + monitor.getNombre() + " " + monitor.getApellidos());
+        deporteCatalogoClient.registrarDeportesDesdeTexto(monitor.getEspecialidades());
         try {
             restTemplate.postForObject(ClienteManagerURL + "/myapi/monitor", monitor, Monitor.class);
+            deporteCatalogoClient.registrarDeportesDesdeTexto(monitor.getEspecialidades());
         } catch (HttpClientErrorException e) {
             logger.info("Error al registrar el monitor: " + e.getMessage());
             String errorMesage = e.getResponseBodyAsString();
@@ -60,7 +67,8 @@ public class MonitorController {
             } else {
                 result.rejectValue("email", "error.monitor", "Error al registrar el monitor: " + errorMesage);
             }
-            return VISTA_REGISTRO_MONITORES; // Redirige a la vista de registro si hay errores
+            model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportesCombinados(monitor.getEspecialidades()));
+            return VISTA_REGISTRO_MONITORES;
         }
         return VISTA_LOGIN; // Redirige a la vista de login después del registro
     }

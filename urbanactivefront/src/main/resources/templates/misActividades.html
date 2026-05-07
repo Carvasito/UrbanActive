@@ -24,6 +24,7 @@
                 </p>
                 <p class="subtitle" th:if="${usuario.rol == 'cliente'}">
                     Aquí puedes revisar las actividades a las que te has apuntado y acceder a sus detalles.
+                    Las actividades finalizadas se mantienen en un apartado separado para que puedas consultarlas.
                 </p>
             </div>
 
@@ -126,14 +127,18 @@
                 </div>
 
                 <div th:if="${!#lists.isEmpty(actividadesPasadas)}" class="activities-grid">
-                    <article class="activity-card" th:each="actividad : ${actividadesPasadas}">
+                    <article class="activity-card past-card" th:each="actividad : ${actividadesPasadas}">
                         <div class="image-wrapper">
                             <img th:src="${actividad.imagenUrl}" alt="Imagen actividad"
                                  onerror="this.src='/Images/logo.png'">
-                            <span class="status-badge status-completa" th:text="${actividad.estado}">Completa</span>
+                            <span class="status-badge status-pasada">Pasada</span>
                         </div>
 
                         <div class="card-content">
+                            <div class="past-section-note">
+                                Actividad finalizada: se conserva aquí como histórico y solo permite consultar los detalles.
+                            </div>
+
                             <div class="card-top">
                                 <h3 th:text="${actividad.deporte}">Running</h3>
                                 <p class="card-date" th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}">09/04/2026 19:30</p>

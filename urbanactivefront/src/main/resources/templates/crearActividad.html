@@ -20,18 +20,20 @@
 
         <form th:action="@{/actividad/guardar}" th:object="${actividad}" method="post" enctype="multipart/form-data"
             id="crearActividadForm">
-            <label>Tipo de actividad:</label>
-            <select th:field="*{deporte}" required>
-                <option value="" disabled selected>Selecciona un deporte</option>
-                <option value="Fútbol">Fútbol</option>
-                <option value="Baloncesto">Baloncesto</option>
-                <option value="Tenis">Tenis</option>
-                <option value="Natación">Natación</option>
-                <option value="Ciclismo">Ciclismo</option>
-                <option value="Running">Running</option>
-            </select>
+            <label for="deporte">Tipo de actividad:</label>
+            <input type="text"
+                   id="deporte"
+                   th:field="*{deporte}"
+                   list="deportesDisponiblesList"
+                   placeholder="Selecciona o escribe un deporte nuevo"
+                   required />
+            <datalist id="deportesDisponiblesList">
+                <option th:each="deporteDisponible : ${deportesDisponibles}"
+                        th:value="${deporteDisponible}"></option>
+            </datalist>
+            <small>Puedes escoger uno de la lista o escribir uno nuevo, por ejemplo: Ajedrez.</small>
 
-            <label>Nivel de la actividad</label>
+                        <label>Nivel de la actividad</label>
             <select th:field="*{nivel}" required>
                 <option value="" disabled selected>Selecciona un nivel</option>
                 <option value="Principiante">Principiante</option>

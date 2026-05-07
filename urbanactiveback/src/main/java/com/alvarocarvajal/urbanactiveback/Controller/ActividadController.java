@@ -23,6 +23,7 @@ import com.alvarocarvajal.urbanactiveback.Model.Reserva;
 import com.alvarocarvajal.urbanactiveback.Repository.ActividadRepository;
 import com.alvarocarvajal.urbanactiveback.Repository.ClienteRepository;
 import com.alvarocarvajal.urbanactiveback.Repository.ReservaRepository;
+import com.alvarocarvajal.urbanactiveback.Service.DeporteCatalogoService;
 
 import jakarta.transaction.Transactional;
 
@@ -35,15 +36,18 @@ public class ActividadController {
     private final ClienteRepository clienteRepository;
     private final ReservaRepository reservaRepository;
     private final GeocodingService geocodingService;
+    private final DeporteCatalogoService deporteCatalogoService;
 
     public static final Logger log = LoggerFactory.getLogger(ActividadController.class);
 
     public ActividadController(ActividadRepository actividadRepository, ClienteRepository clienteRepository,
-            ReservaRepository reservaRepository, GeocodingService geocodingService) {
+            ReservaRepository reservaRepository, GeocodingService geocodingService,
+            DeporteCatalogoService deporteCatalogoService) {
         this.geocodingService = geocodingService;
         this.reservaRepository = reservaRepository;
         this.clienteRepository = clienteRepository;
         this.actividadRepository = actividadRepository;
+        this.deporteCatalogoService = deporteCatalogoService;
     }
 
     @GetMapping
@@ -61,7 +65,10 @@ public class ActividadController {
         Actividad actividadExistente = actividadRepository.findById(id).orElse(null);
         if (actividadExistente != null) {
             if (actividad.getDeporte() != null) {
-                actividadExistente.setDeporte(actividad.getDeporte());
+                String deporteLimpio = deporteCatalogoService.registrarDeporte(actividad.getDeporte());
+                if (!deporteLimpio.isBlank()) {
+                    actividadExistente.setDeporte(deporteLimpio);
+                }
             }
             if (actividad.getUbicacion() != null) {
                 actividadExistente.setUbicacion(actividad.getUbicacion());

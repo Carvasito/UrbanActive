@@ -1,7 +1,5 @@
 package com.alvarocarvajal.urbanactiveback.Controller;
 
-import java.text.Normalizer;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -109,21 +107,19 @@ public class PerfilController {
         }
 
         if (usuario instanceof Cliente cliente) {
-            String preferenciasLimpias = limpiarPreferencias(preferencias);
+            String preferenciasLimpias = deporteCatalogoService.limpiarDeportesComoTexto(preferencias);
             if (preferenciasLimpias.length() > 300) {
                 return ResponseEntity.badRequest().body("Has introducido demasiados deportes favoritos.");
             }
-            registrarPreferenciasEnCatalogo(preferenciasLimpias);
             cliente.setPreferencias(preferenciasLimpias.isBlank() ? null : preferenciasLimpias);
-        }
-
-        if (usuario instanceof Monitor monitor) {
-            String preferenciasLimpias = limpiarPreferencias(preferencias);
-            if (preferenciasLimpias.length() > 300) {
-                return ResponseEntity.badRequest().body("Has introducido demasiadas especialidades.");
+            deporteCatalogoService.registrarDeportesDesdeTexto(preferenciasLimpias);
+        } else if (usuario instanceof Monitor monitor) {
+            String especialidadesLimpias = deporteCatalogoService.limpiarDeportesComoTexto(preferencias);
+            if (especialidadesLimpias.length() > 300) {
+                return ResponseEntity.badRequest().body("Has introducido demasiados deportes.");
             }
-            registrarPreferenciasEnCatalogo(preferenciasLimpias);
-            monitor.setPreferencias(preferenciasLimpias.isBlank() ? null : preferenciasLimpias);
+            monitor.setEspecialidades(especialidadesLimpias.isBlank() ? null : especialidadesLimpias);
+            deporteCatalogoService.registrarDeportesDesdeTexto(especialidadesLimpias);
         }
 
         usuarioRepository.save(usuario);
@@ -132,67 +128,4 @@ public class PerfilController {
         return ResponseEntity.ok(usuario);
     }
 
-    private String limpiarPreferencias(String preferenciasRaw) {
-        if (preferenciasRaw == null || preferenciasRaw.isBlank()) {
-            return "";
-        }
-
-        Map<String, String> valoresUnicos = new LinkedHashMap<>();
-
-        for (String parte : preferenciasRaw.split("[,;|\\n]")) {
-            String limpia = parte == null ? "" : parte.trim().replaceAll("\\s+", " ");
-            if (limpia.isBlank()) {
-                continue;
-            }
-
-            String clave = normalizarTexto(limpia);
-            if (!valoresUnicos.containsKey(clave)) {
-                valoresUnicos.put(clave, capitalizarTexto(limpia));
-            }
-        }
-
-        return String.join(", ", valoresUnicos.values());
-    }
-
-    private void registrarPreferenciasEnCatalogo(String preferenciasLimpias) {
-        if (preferenciasLimpias == null || preferenciasLimpias.isBlank()) {
-            return;
-        }
-
-        for (String deporte : preferenciasLimpias.split("[,;|\\n]")) {
-            String limpio = deporte == null ? "" : deporte.trim();
-            if (!limpio.isBlank()) {
-                deporteCatalogoService.registrarSiNoExiste(limpio);
-            }
-        }
-    }
-
-    private String normalizarTexto(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .trim()
-                .toLowerCase();
-    }
-
-    private String capitalizarTexto(String texto) {
-        String[] partes = texto.trim().replaceAll("\\s+", " ").split(" ");
-        StringBuilder resultado = new StringBuilder();
-
-        for (int i = 0; i < partes.length; i++) {
-            String palabra = partes[i];
-            if (palabra.isBlank()) {
-                continue;
-            }
-
-            String palabraFormateada = palabra.substring(0, 1).toUpperCase() +
-                    (palabra.length() > 1 ? palabra.substring(1).toLowerCase() : "");
-
-            if (resultado.length() > 0) {
-                resultado.append(" ");
-            }
-            resultado.append(palabraFormateada);
-        }
-
-        return resultado.toString();
-    }
 }
