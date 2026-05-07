@@ -1,27 +1,43 @@
 package com.alvarocarvajal.urbanactiveback.Model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.PrimaryKeyJoinColumn;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import java.util.List;
 
 @Entity
-@Table(name = "monitor")
-@PrimaryKeyJoinColumn(name = "id")
 public class Monitor extends Usuario {
 
-    @Column(name = "preferencias", length = 1000)
-    private String preferencias;
+    @JsonIgnore
+    @OneToMany(mappedBy = "monitor")
+    @JsonManagedReference
+    private List<Actividad> actividades; // Lista de actividades que el monitor ha creado
+
+    private String especialidades; // Deportes que puede impartir el monitor
 
     public Monitor() {
-        this.setRol("monitor");
+        super();
     }
 
-    public String getPreferencias() {
-        return preferencias;
+    public List<Actividad> getActividades() {
+        return actividades;
     }
 
-    public void setPreferencias(String preferencias) {
-        this.preferencias = preferencias;
+    public void setActividades(List<Actividad> actividades) {
+        this.actividades = actividades;
+    }
+
+    public String getEspecialidades() {
+        return especialidades;
+    }
+
+    public void setEspecialidades(String especialidades) {
+        this.especialidades = especialidades;
+    }
+
+    @Override
+    public String toString() {
+        return "Monitor [actividades=" + actividades + ", especialidades=" + especialidades + "]";
     }
 }

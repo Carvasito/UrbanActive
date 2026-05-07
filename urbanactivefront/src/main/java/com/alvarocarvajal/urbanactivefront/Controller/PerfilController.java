@@ -1,6 +1,5 @@
 package com.alvarocarvajal.urbanactivefront.Controller;
 
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +20,7 @@ import org.springframework.web.client.RestTemplate;
 import com.alvarocarvajal.urbanactivefront.Model.Cliente;
 import com.alvarocarvajal.urbanactivefront.Model.Monitor;
 import com.alvarocarvajal.urbanactivefront.Model.Usuario;
+import com.alvarocarvajal.urbanactivefront.Service.DeporteCatalogoClient;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -33,9 +33,12 @@ public class PerfilController {
 
     private final String usuarioServiceURL;
     private final RestTemplate restTemplate = new RestTemplate();
+    private final DeporteCatalogoClient deporteCatalogoClient;
 
-    public PerfilController(@Value("${clientemanager.server}") String clienteManagerURL) {
+    public PerfilController(@Value("${clientemanager.server}") String clienteManagerURL,
+            DeporteCatalogoClient deporteCatalogoClient) {
         this.usuarioServiceURL = clienteManagerURL;
+        this.deporteCatalogoClient = deporteCatalogoClient;
     }
 
     @GetMapping
@@ -60,7 +63,7 @@ public class PerfilController {
             model.addAttribute("usuario", usuario);
         }
 
-        cargarDatosPreferenciasPerfil(model, usuario, null);
+        cargarDatosDeportesPerfil(model, usuario, null);
 
         model.addAttribute("currentPage", "perfil");
         return "perfil";
@@ -81,6 +84,10 @@ public class PerfilController {
         }
 
         String preferenciasFormulario = request.getParameter("preferencias");
+
+        // Guardado preventivo en el catálogo global. Así el deporte nuevo empieza
+        // a estar disponible para todos aunque el usuario venga de perfil.
+        deporteCatalogoClient.registrarDeportesDesdeTexto(preferenciasFormulario);
 
         Map<String, String> payload = new HashMap<>();
         payload.put("nombre", request.getParameter("nombre"));
@@ -111,16 +118,17 @@ public class PerfilController {
                 model.addAttribute("usuario", usuario);
             }
 
-            cargarDatosPreferenciasPerfil(model, usuario, null);
+            deporteCatalogoClient.registrarDeportesDesdeTexto(preferenciasFormulario);
+            cargarDatosDeportesPerfil(model, usuario, preferenciasFormulario);
             model.addAttribute("success", "Perfil actualizado correctamente.");
 
         } catch (HttpClientErrorException e) {
             model.addAttribute("usuario", usuario);
-            cargarDatosPreferenciasPerfil(model, usuario, preferenciasFormulario);
+            cargarDatosDeportesPerfil(model, usuario, preferenciasFormulario);
             model.addAttribute("error", e.getResponseBodyAsString());
         } catch (Exception e) {
             model.addAttribute("usuario", usuario);
-            cargarDatosPreferenciasPerfil(model, usuario, preferenciasFormulario);
+            cargarDatosDeportesPerfil(model, usuario, preferenciasFormulario);
             model.addAttribute("error", "No se pudo actualizar el perfil.");
         }
 
@@ -128,13 +136,21 @@ public class PerfilController {
         return "perfil";
     }
 
-    private void cargarDatosPreferenciasPerfil(Model model, Usuario usuario, String preferenciasOverride) {
+    private void cargarDatosDeportesPerfil(Model model, Usuario usuario, String preferenciasOverride) {
         boolean esCliente = usuario != null && "cliente".equalsIgnoreCase(usuario.getRol());
         boolean esMonitor = usuario != null && "monitor".equalsIgnoreCase(usuario.getRol());
+        boolean puedeEditarDeportes = esCliente || esMonitor;
 
         model.addAttribute("esCliente", esCliente);
         model.addAttribute("esMonitor", esMonitor);
-        model.addAttribute("mostrarPreferencias", esCliente || esMonitor);
+        model.addAttribute("puedeEditarDeportes", puedeEditarDeportes);
+
+        if (!puedeEditarDeportes) {
+            model.addAttribute("preferenciasUsuario", "");
+            model.addAttribute("preferenciasLista", List.of());
+            model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportes());
+            return;
+        }
 
         String preferenciasTexto = preferenciasOverride;
 
@@ -150,11 +166,11 @@ public class PerfilController {
                     String urlMonitor = usuarioServiceURL + "/myapi/monitor/" + usuario.getId();
                     Monitor monitor = restTemplate.getForObject(urlMonitor, Monitor.class);
                     if (monitor != null) {
-                        preferenciasTexto = monitor.getPreferencias();
+                        preferenciasTexto = monitor.getEspecialidades();
                     }
                 }
             } catch (Exception e) {
-                logger.info("No se pudieron cargar las preferencias del usuario: " + e.getMessage());
+                logger.info("No se pudieron cargar los deportes del usuario: " + e.getMessage());
             }
         }
 
@@ -163,18 +179,7 @@ public class PerfilController {
         }
 
         model.addAttribute("preferenciasUsuario", preferenciasTexto);
-        model.addAttribute("preferenciasLista", extraerPreferencias(preferenciasTexto));
-    }
-
-    private List<String> extraerPreferencias(String preferencias) {
-        if (preferencias == null || preferencias.isBlank()) {
-            return List.of();
-        }
-
-        return Arrays.stream(preferencias.split("[,;|\\n]"))
-                .map(String::trim)
-                .filter(texto -> !texto.isBlank())
-                .distinct()
-                .toList();
+        model.addAttribute("preferenciasLista", deporteCatalogoClient.extraerDeportes(preferenciasTexto));
+        model.addAttribute("deportesDisponibles", deporteCatalogoClient.obtenerDeportesCombinados(preferenciasTexto));
     }
 }

@@ -5,35 +5,34 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "deporte_catalogo", uniqueConstraints = {
-        @UniqueConstraint(columnNames = "nombre_normalizado")
-})
-public class DeporteCatalogo {
+public class Deporte {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "nombre", nullable = false, length = 60)
+    @Column(nullable = false)
     private String nombre;
 
-    @Column(name = "nombre_normalizado", nullable = false, length = 60)
+    @Column(nullable = false, unique = true)
     private String nombreNormalizado;
 
-    public DeporteCatalogo() {
+    public Deporte() {
     }
 
-    public DeporteCatalogo(String nombre, String nombreNormalizado) {
+    public Deporte(String nombre, String nombreNormalizado) {
         this.nombre = nombre;
         this.nombreNormalizado = nombreNormalizado;
     }
 
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getNombre() {

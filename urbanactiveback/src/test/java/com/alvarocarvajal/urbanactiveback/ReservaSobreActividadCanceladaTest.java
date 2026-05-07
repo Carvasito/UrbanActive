@@ -8,6 +8,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.ActiveProfiles;
 
 import com.alvarocarvajal.urbanactiveback.Model.Actividad;
 import com.alvarocarvajal.urbanactiveback.Model.Cliente;
@@ -19,6 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 public class ReservaSobreActividadCanceladaTest {
 
     @Autowired
@@ -49,7 +51,7 @@ public class ReservaSobreActividadCanceladaTest {
         actividadRepository.save(actividad);
 
         // Intentar reservar vía MockMvc (simula llamada REST)
-        mockMvc.perform(post("/myapi/actividad/" + actividad.getId() + "/reservar/" + cliente.getId())
+        mockMvc.perform(post("/myapi/pago-simulado/anuncio/" + actividad.getId() + "/completar/" + cliente.getId())
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Esta actividad ha sido cancelada. No es posible inscribirse en ella."));

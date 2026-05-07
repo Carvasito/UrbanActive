@@ -13,7 +13,7 @@
 
     <div th:replace="~{fragments/sidebar :: sidebar}"></div>
 
-    <main id="detalle-page">
+    <main id="detalle-page" th:classappend="${actividadPasada} ? ' detalle-pasado' : ''">
         <section class="hero-detail-card">
             <p class="eyebrow">UrbanActive</p>
             <h1>Detalle de actividad</h1>
@@ -30,15 +30,25 @@
             <p th:text="${error}"></p>
         </div>
 
+        <div th:if="${actividadPasada}" class="alert alert-past-detail">
+            <strong>Actividad pasada</strong>
+            <p>Esta actividad ya ha finalizado. Se muestra en blanco y negro y queda disponible únicamente para consultar sus detalles e histórico.</p>
+        </div>
+
         <section class="detalle-grid">
             <div class="main-column">
                 <article class="activity-main-card">
-                    <div class="activity-image-wrap">
+                    <div class="activity-image-wrap" th:classappend="${actividadPasada} ? ' image-past' : ''">
                         <img th:src="${actividad.imagenUrl}" alt="Imagen actividad"
                              onerror="this.src='/Images/default.jpg'">
 
+                        <span class="state-chip chip-pasada"
+                              th:if="${actividadPasada}">
+                            Pasada
+                        </span>
+
                         <span class="state-chip chip-disponible"
-                              th:if="${actividad.estado == 'Disponible'}"
+                              th:if="${!actividadPasada and actividad.estado == 'Disponible'}"
                               th:text="${actividad.estado}">
                             Disponible
                         </span>
@@ -104,7 +114,7 @@
                         <section class="weather-card" id="weatherCard"
                                  th:attr="data-lat=${actividad.latitud},
                                           data-lon=${actividad.longitud},
-                                          data-fecha=${actividad.fecha != null ? #temporals.format(actividad.fecha, 'yyyy-MM-dd''T''HH:mm:ss') : ''}">
+                                          data-fecha=${actividad.fecha != null ? actividad.fecha : ''}">
                             <div class="weather-card-header">
                                 <div>
                                     <p class="weather-kicker">Previsión meteorológica</p>
@@ -206,7 +216,7 @@
                         <div id="chat-entry-card"
                              class="chat-entry-card"
                              th:if="${usuario != null and ((usuario.rol == 'cliente' and reservado) or (usuario.rol == 'monitor' and actividad.monitor != null and actividad.monitor.id == usuario.id))}"
-                             th:attr="data-actividad-id=${actividad.id},data-usuario-id=${usuario != null ? usuario.id : 0},data-usuario-rol=${usuario != null ? usuario.rol : ''}">
+                             th:attr="data-actividad-id=${actividad.id},data-usuario-id=${usuario != null ? usuario.id : 0}">
                             <h3>Chat de la actividad</h3>
                             <p>
                                 Puedes acceder al chat público de esta actividad desde aquí.
@@ -214,7 +224,7 @@
 
                             <button type="button"
                                     class="action-btn chat-btn"
-                                    th:onclick="|confirmarEntradaChat(${actividad.id}, ${usuario != null ? usuario.id : 0}, '${usuario != null ? usuario.rol : ''}')|">
+                                    th:onclick="|confirmarEntradaChat(${actividad.id}, ${usuario != null ? usuario.id : 0})|">
                                 Ir al chat de la actividad
                             </button>
                         </div>
@@ -234,7 +244,7 @@
 
                         <div class="back-actions">
                             <a th:if="${currentPage == 'misactividades'}"
-                               th:href="@{/actividad/misActividades(userId=${usuario.id})}"
+                               th:href="@{/actividad/misActividades(userId=${usuario != null ? usuario.id : 0})}"
                                class="back-link">
                                 ← Volver a mis actividades
                             </a>
@@ -256,22 +266,22 @@
                     <div class="monitor-data">
                         <div class="monitor-item">
                             <span class="monitor-label">Nombre</span>
-                            <span th:text="${actividad.monitor.nombre + ' ' + actividad.monitor.apellidos}">Nombre</span>
+                            <span th:text="${actividad.monitor != null ? actividad.monitor.nombre + ' ' + actividad.monitor.apellidos : 'Sin monitor asignado'}">Nombre</span>
                         </div>
 
                         <div class="monitor-item">
                             <span class="monitor-label">Email</span>
-                            <span th:text="${actividad.monitor.email}">email@email.com</span>
+                            <span th:text="${actividad.monitor != null ? actividad.monitor.email : 'No disponible'}">email@email.com</span>
                         </div>
 
                         <div class="monitor-item">
                             <span class="monitor-label">Teléfono</span>
-                            <span th:text="${actividad.monitor.telefono}">600000000</span>
+                            <span th:text="${actividad.monitor != null ? actividad.monitor.telefono : 'No disponible'}">600000000</span>
                         </div>
 
                         <div class="monitor-item">
                             <span class="monitor-label">Género</span>
-                            <span th:text="${actividad.monitor.genero}">Masculino</span>
+                            <span th:text="${actividad.monitor != null ? actividad.monitor.genero : 'No disponible'}">Masculino</span>
                         </div>
                     </div>
                 </article>
@@ -308,7 +318,7 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-    <script th:inline="javascript">
+    <script>
         function confirmarReservaGratis(actividadId) {
             const aceptar = confirm('Esta actividad es gratis. ¿Quieres ver un anuncio para completar la reserva?');
             if (aceptar) {
@@ -332,17 +342,7 @@
             localStorage.setItem(getJoinedChatKey(usuarioId), JSON.stringify(ids));
         }
 
-        function confirmarEntradaChat(actividadId, usuarioId, usuarioRol) {
-            if (usuarioRol === 'monitor') {
-                const joinedChats = readJoinedChats(usuarioId);
-                if (!joinedChats.includes(actividadId)) {
-                    joinedChats.push(actividadId);
-                    saveJoinedChats(usuarioId, joinedChats);
-                }
-                window.location.href = '/chats?actividadId=' + actividadId;
-                return;
-            }
-
+        function confirmarEntradaChat(actividadId, usuarioId) {
             const aceptar = confirm(
                 'Vas a entrar en un chat público de actividad. Para participar, tu nombre visible debe mostrarse dentro del chat al resto de participantes. Si aceptas, entrarás al chat. Si no aceptas, no se abrirá.'
             );

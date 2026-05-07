@@ -300,3 +300,35 @@ body {
     grid-template-columns: 1fr;
   }
 }
+/* Histórico de actividades pasadas en Mis actividades. */
+.past-card {
+  filter: grayscale(0.92);
+  opacity: 0.86;
+  background: #f8fafc;
+  border-color: rgba(100, 116, 139, 0.30);
+}
+
+.past-card:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.past-card .image-wrapper img {
+  filter: grayscale(1);
+}
+
+.status-pasada {
+  background: rgba(71, 85, 105, 0.18);
+  color: #334155;
+}
+
+.past-section-note {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(71, 85, 105, 0.08);
+  border: 1px solid rgba(71, 85, 105, 0.14);
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.45;
+}

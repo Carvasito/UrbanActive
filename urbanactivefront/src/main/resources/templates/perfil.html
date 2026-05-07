@@ -6,9 +6,6 @@
     <title>Mi perfil</title>
     <link rel="stylesheet" href="/css/cssPerfil.css">
     <link rel="icon" href="/Images/logo.png" type="image/png">
-
-    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
-    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
 </head>
 
 <body>
@@ -21,7 +18,7 @@
                 <p class="eyebrow">UrbanActive</p>
                 <h1>Mi perfil</h1>
                 <p class="subtitle">
-                    Consulta y edita tus datos personales, además de tus deportes favoritos o especialidades.
+                    Consulta y edita tus datos personales, además de tus deportes favoritos para ver mejores recomendaciones.
                 </p>
             </div>
         </section>
@@ -68,8 +65,8 @@
                     </div>
                 </div>
 
-                <div class="favorite-summary-box" th:if="${mostrarPreferencias}">
-                    <h3 th:text="${esCliente ? 'Deportes favoritos' : 'Especialidades'}">Deportes favoritos</h3>
+                <div class="favorite-summary-box" th:if="${puedeEditarDeportes}">
+                    <h3 th:text="${esMonitor ? 'Deportes del monitor' : 'Deportes favoritos'}">Deportes favoritos</h3>
 
                     <div class="preference-chip-list" th:if="${preferenciasLista != null and !#lists.isEmpty(preferenciasLista)}">
                         <span class="preference-chip"
@@ -127,31 +124,35 @@
                         </div>
                     </div>
 
-                    <section class="preferences-section" th:if="${mostrarPreferencias}">
+                    <section class="preferences-section" th:if="${puedeEditarDeportes}">
                         <div>
-                            <h3 th:text="${esCliente ? 'Preferencias deportivas' : 'Especialidades deportivas'}">Preferencias deportivas</h3>
-                            <p class="preferences-help">
-                                Selecciona deportes del catálogo o añade uno nuevo. Si está bien escrito, se guardará para toda la app.
+                            <h3 th:text="${esMonitor ? 'Deportes que puedes impartir' : 'Preferencias deportivas'}">Preferencias deportivas</h3>
+                            <p class="preferences-help" th:text="${esMonitor ? 'Selecciona los deportes que puedes impartir como monitor. También puedes añadir deportes nuevos.' : 'Selecciona los deportes que más te interesan. Se usarán para personalizar favoritos y recomendaciones.'}">
+                                Selecciona los deportes que más te interesan.
                             </p>
                         </div>
 
-                        <div id="preferencesGrid" class="preferences-grid"></div>
+                        <div class="preferences-grid">
+                            <label class="preference-option"
+                                   th:each="deporte : ${deportesDisponibles}">
+                                <input type="checkbox"
+                                       class="preference-checkbox"
+                                       th:value="${deporte}"
+                                       th:checked="${preferenciasLista != null and #lists.contains(preferenciasLista, deporte)}">
+                                <span th:text="${deporte}">Running</span>
+                            </label>
+                        </div>
 
                         <div class="custom-preference-box">
                             <label for="customPreferenceInput">Añadir otro deporte</label>
                             <div class="custom-preference-row">
                                 <input type="text"
                                        id="customPreferenceInput"
-                                       placeholder="Ejemplo: Ajedrez">
+                                       placeholder="Ejemplo: Pádel">
                                 <button type="button" class="secondary-btn" id="addCustomPreferenceBtn">
                                     Añadir deporte
                                 </button>
                             </div>
-                            <p id="customPreferenceError"
-                               class="empty-preferences-text"
-                               style="display:none;color:#b91c1c;">
-                                Texto inválido
-                            </p>
                         </div>
 
                         <div class="selected-preferences-box">
@@ -176,110 +177,42 @@
         </section>
     </main>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', async function () {
+    <script th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function () {
             const hiddenInput = document.getElementById('preferenciasHidden');
             const chipContainer = document.getElementById('selectedPreferenceChips');
             const emptyText = document.getElementById('emptyPreferencesText');
             const addCustomBtn = document.getElementById('addCustomPreferenceBtn');
             const customInput = document.getElementById('customPreferenceInput');
-            const grid = document.getElementById('preferencesGrid');
-            const customError = document.getElementById('customPreferenceError');
+            const checkboxes = Array.from(document.querySelectorAll('.preference-checkbox'));
 
-            const csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || '';
-            const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content') || 'X-CSRF-TOKEN';
-
-            if (!hiddenInput || !chipContainer || !grid) {
+            if (!hiddenInput || !chipContainer) {
                 return;
             }
 
-            let catalogo = [];
-            let preferencias = obtenerPreferenciasIniciales();
-
             function normalizarTexto(texto) {
-                return (texto || '')
-                    .normalize('NFD')
-                    .replace(/[\u0300-\u036f]/g, '')
-                    .trim()
-                    .toLowerCase();
-            }
-
-            function formatearTexto(texto) {
-                return (texto || '')
-                    .trim()
-                    .replace(/\s+/g, ' ')
-                    .split(' ')
-                    .filter(Boolean)
-                    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-                    .join(' ');
-            }
-
-            function esNombreDeporteValido(texto) {
-                return /^[A-Za-zÁÉÍÓÚáéíóúÜüÑñÇç][A-Za-zÁÉÍÓÚáéíóúÜüÑñÇç\s\-]{1,38}[A-Za-zÁÉÍÓÚáéíóúÜüÑñÇç]$/.test((texto || '').trim());
+                return (texto || '').trim().replace(/\s+/g, ' ');
             }
 
             function obtenerPreferenciasIniciales() {
                 const raw = hiddenInput.value || '';
-                const valores = raw
+                return raw
                     .split(/[,;|\n]/)
-                    .map(formatearTexto)
+                    .map(normalizarTexto)
                     .filter(Boolean);
-
-                return [...new Set(valores.map(v => formatearTexto(v)))];
             }
 
+            let preferencias = [...new Set(obtenerPreferenciasIniciales())];
+
             function sincronizarChecks() {
-                const checkboxes = Array.from(document.querySelectorAll('.preference-checkbox'));
                 checkboxes.forEach(function (checkbox) {
                     const valor = normalizarTexto(checkbox.value);
-                    checkbox.checked = preferencias.some(function (item) {
-                        return normalizarTexto(item) === valor;
-                    });
+                    checkbox.checked = preferencias.includes(valor);
                 });
             }
 
             function actualizarCampoOculto() {
                 hiddenInput.value = preferencias.join(', ');
-            }
-
-            function renderizarCatalogo() {
-                grid.innerHTML = '';
-
-                catalogo.forEach(function (deporte) {
-                    const label = document.createElement('label');
-                    label.className = 'preference-option';
-
-                    const checkbox = document.createElement('input');
-                    checkbox.type = 'checkbox';
-                    checkbox.className = 'preference-checkbox';
-                    checkbox.value = deporte;
-                    checkbox.checked = preferencias.some(function (item) {
-                        return normalizarTexto(item) === normalizarTexto(deporte);
-                    });
-
-                    checkbox.addEventListener('change', function () {
-                        const valor = formatearTexto(checkbox.value);
-
-                        if (checkbox.checked) {
-                            if (!preferencias.some(item => normalizarTexto(item) === normalizarTexto(valor))) {
-                                preferencias.push(valor);
-                            }
-                        } else {
-                            preferencias = preferencias.filter(function (item) {
-                                return normalizarTexto(item) !== normalizarTexto(valor);
-                            });
-                        }
-
-                        renderizarTodo();
-                    });
-
-                    const span = document.createElement('span');
-                    span.textContent = deporte;
-
-                    label.appendChild(checkbox);
-                    label.appendChild(span);
-                    grid.appendChild(label);
-                });
             }
 
             function renderizarChips() {
@@ -301,9 +234,7 @@
                 preferencias.forEach(function (preferencia) {
                     const chip = document.createElement('span');
                     chip.className = 'preference-chip';
-
-                    const text = document.createElement('span');
-                    text.textContent = preferencia;
+                    chip.textContent = preferencia;
 
                     const removeBtn = document.createElement('button');
                     removeBtn.type = 'button';
@@ -313,12 +244,11 @@
 
                     removeBtn.addEventListener('click', function () {
                         preferencias = preferencias.filter(function (item) {
-                            return normalizarTexto(item) !== normalizarTexto(preferencia);
+                            return item !== preferencia;
                         });
-                        renderizarTodo();
+                        renderizarChips();
                     });
 
-                    chip.appendChild(text);
                     chip.appendChild(removeBtn);
                     chipContainer.appendChild(chip);
                 });
@@ -327,89 +257,39 @@
                 sincronizarChecks();
             }
 
-            function renderizarTodo() {
-                preferencias = [...new Map(preferencias.map(p => [normalizarTexto(p), formatearTexto(p)])).values()];
-                renderizarCatalogo();
-                renderizarChips();
-            }
+            checkboxes.forEach(function (checkbox) {
+                checkbox.addEventListener('change', function () {
+                    const valor = normalizarTexto(checkbox.value);
 
-            async function cargarCatalogo() {
-                try {
-                    const response = await fetch('/deportes-catalogo');
-                    const data = await response.json();
-                    catalogo = (data || []).map(d => d.nombre).filter(Boolean);
-                    catalogo.sort((a, b) => a.localeCompare(b, 'es'));
-                } catch (e) {
-                    catalogo = [];
-                }
-            }
+                    if (checkbox.checked) {
+                        if (!preferencias.includes(valor)) {
+                            preferencias.push(valor);
+                        }
+                    } else {
+                        preferencias = preferencias.filter(function (item) {
+                            return item !== valor;
+                        });
+                    }
 
-            async function registrarNuevoDeporte(nombre) {
-                const headers = {
-                    'Content-Type': 'application/json'
-                };
-
-                if (csrfToken) {
-                    headers[csrfHeader] = csrfToken;
-                }
-
-                const response = await fetch('/deportes-catalogo/registrar', {
-                    method: 'POST',
-                    headers: headers,
-                    body: JSON.stringify({ nombre })
+                    preferencias = [...new Set(preferencias)];
+                    renderizarChips();
                 });
+            });
 
-                let data = {};
-                try {
-                    data = await response.json();
-                } catch (e) {
-                    data = {};
-                }
-
-                if (!response.ok) {
-                    throw new Error(data.error || 'No se pudo registrar el deporte.');
-                }
-
-                return data.nombre;
-            }
-
-            async function agregarPreferenciaCustom() {
-                const valor = formatearTexto(customInput.value);
-
-                customError.style.display = 'none';
-                customError.textContent = '';
+            function agregarPreferenciaCustom() {
+                const valor = normalizarTexto(customInput.value);
 
                 if (!valor) {
-                    customInput.focus();
                     return;
                 }
 
-                if (!esNombreDeporteValido(valor)) {
-                    customError.textContent = 'Escribe un deporte válido, sin números ni símbolos raros.';
-                    customError.style.display = 'block';
-                    customInput.focus();
-                    return;
+                if (!preferencias.includes(valor)) {
+                    preferencias.push(valor);
                 }
 
-                try {
-                    const nombreRegistrado = await registrarNuevoDeporte(valor);
-
-                    if (!catalogo.some(item => normalizarTexto(item) === normalizarTexto(nombreRegistrado))) {
-                        catalogo.push(nombreRegistrado);
-                        catalogo.sort((a, b) => a.localeCompare(b, 'es'));
-                    }
-
-                    if (!preferencias.some(item => normalizarTexto(item) === normalizarTexto(nombreRegistrado))) {
-                        preferencias.push(nombreRegistrado);
-                    }
-
-                    customInput.value = '';
-                    renderizarTodo();
-                    customInput.focus();
-                } catch (e) {
-                    customError.textContent = e.message || 'No se pudo registrar el deporte.';
-                    customError.style.display = 'block';
-                }
+                preferencias = [...new Set(preferencias)];
+                customInput.value = '';
+                renderizarChips();
             }
 
             if (addCustomBtn) {
@@ -425,8 +305,7 @@
                 });
             }
 
-            await cargarCatalogo();
-            renderizarTodo();
+            renderizarChips();
         });
     </script>
 

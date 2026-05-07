@@ -8,6 +8,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.ActiveProfiles;
 
 import com.alvarocarvajal.urbanactiveback.Model.Actividad;
 import com.alvarocarvajal.urbanactiveback.Model.Cliente;
@@ -21,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 public class ReservaActividadCompletaTest {
 
     @Autowired
@@ -69,7 +71,7 @@ public class ReservaActividadCompletaTest {
         reservaRepository.save(reserva);
 
         // Intentar una segunda reserva que debería fallar
-        mockMvc.perform(post("/myapi/actividad/" + actividad.getId() + "/reservar/" + cliente2.getId())
+        mockMvc.perform(post("/myapi/pago-simulado/anuncio/" + actividad.getId() + "/completar/" + cliente2.getId())
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Esta actividad está llena. No es posible inscribirse en ella."));
